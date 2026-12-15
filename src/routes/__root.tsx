@@ -30,6 +30,21 @@ export const Route = createRootRoute({
         rel: 'stylesheet',
         href: appCss,
       },
+      // ORG's own icons: the tab, a phone's home screen, and Android's manifest
+      {
+        rel: 'icon',
+        href: '/favicon.ico',
+        sizes: '48x48',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: '/apple-touch-icon.png',
+        sizes: '180x180',
+      },
+      {
+        rel: 'manifest',
+        href: '/manifest.json',
+      },
     ],
   }),
   shellComponent: RootDocument,
