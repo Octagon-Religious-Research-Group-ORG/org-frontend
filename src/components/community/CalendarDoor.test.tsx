@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CALENDAR_URL, CalendarDoor, DOOR_KEY } from './CalendarDoor'
 
 describe('CalendarDoor', () => {
   beforeEach(() => {
     window.sessionStorage.clear()
+  })
+
+  // No vitest globals here, so Testing Library does not unmount between tests by itself.
+  afterEach(() => {
+    cleanup()
   })
 
   it('points to the calendar on the first view of a visit', () => {
