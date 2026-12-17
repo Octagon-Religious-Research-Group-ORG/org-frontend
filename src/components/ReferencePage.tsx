@@ -149,7 +149,14 @@ function ReferenceLine({
   )
 }
 
-export function ReferencePage({ page }: { page: ReferencePageContent }) {
+export function ReferencePage({
+  page,
+  notice,
+}: {
+  page: ReferencePageContent
+  /** Optional: something said once at the top of the page, above its title (the Community page's calendar door). */
+  notice?: ReactNode
+}) {
   const location = useLocation()
   const navigate = useNavigate()
   const accent = ACCENTS[page.id] ?? '#d4a24a'
@@ -198,6 +205,7 @@ export function ReferencePage({ page }: { page: ReferencePageContent }) {
       />
 
       <main className="relative z-[1] mx-auto max-w-[1120px] px-[clamp(16px,4vw,40px)] pb-24 pt-[clamp(160px,18vh,210px)]">
+        {notice}
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-end">
           <div>
             <h1 className="mt-5 max-w-[820px] break-words font-thin uppercase leading-[0.98] tracking-[0.04em] text-[#f6efd9] text-[clamp(28px,7vw,96px)] sm:tracking-[0.08em]">

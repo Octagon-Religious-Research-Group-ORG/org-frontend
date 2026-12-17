@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ReferencePage } from '#/components/ReferencePage'
+import { CalendarDoor } from '#/components/community/CalendarDoor'
 import { loadPublishedPage } from '#/lib/content-api'
 
 export const Route = createFileRoute('/community')({
@@ -14,5 +15,10 @@ export const Route = createFileRoute('/community')({
 })
 
 function CommunityRoute() {
-  return <ReferencePage page={Route.useLoaderData().content} />
+  return (
+    <ReferencePage
+      page={Route.useLoaderData().content}
+      notice={<CalendarDoor />}
+    />
+  )
 }
