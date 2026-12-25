@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Minus, Plus, X } from 'lucide-react'
-import { money } from '#/lib/api'
+import { isIllustration, money, offeringImage } from '#/lib/api'
 import type { Product } from '#/lib/api'
 import { useCart } from '#/lib/cart'
 
 export function ProductDialog({
   product,
+  categoryName,
   onClose,
 }: {
   product: Product | null
+  categoryName: string
   onClose: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -19,6 +21,7 @@ export function ProductDialog({
   const [quantity, setQuantity] = useState(1)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -26,6 +29,7 @@ export function ProductDialog({
       setVariantId(product.variants[0]?.id ?? '')
       setQuantity(1)
       setNote('')
+      setError('')
       dialog.showModal()
     } else if (!product && dialog?.open) {
       dialog.close()
@@ -42,6 +46,7 @@ export function ProductDialog({
 
   async function add(orderNow: boolean) {
     setSaving(true)
+    setError('')
     try {
       await cart.addItem({
         productSlug: product!.slug,
@@ -54,6 +59,10 @@ export function ProductDialog({
         cart.setOpen(false)
         await navigate({ to: '/offerings/checkout' })
       }
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'That item was not added.',
+      )
     } finally {
       setSaving(false)
     }
@@ -62,6 +71,7 @@ export function ProductDialog({
   return (
     <dialog
       ref={dialogRef}
+      aria-labelledby="offering-name"
       onClose={onClose}
       onCancel={(event) => {
         event.preventDefault()
@@ -81,20 +91,25 @@ export function ProductDialog({
       <div className="grid md:grid-cols-[0.92fr_1.08fr]">
         <div className="relative min-h-[320px] overflow-hidden border-b border-[#ece2c4]/15 md:border-b-0 md:border-r">
           <img
-            src={product.imageUrl}
+            src={offeringImage(product.imageUrl)}
             alt={product.imageAlt}
             className="h-full min-h-[320px] w-full object-cover"
           />
-          <span className="absolute bottom-3 left-3 bg-[#0b0d12]/88 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-[#9dcf83]">
-            Illustrative render
-          </span>
+          {isIllustration(product.imageUrl) ? (
+            <span className="absolute bottom-3 left-3 bg-[#0b0d12]/88 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-[#9dcf83]">
+              Illustrative render
+            </span>
+          ) : null}
         </div>
 
         <div className="p-6 sm:p-8">
           <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#9dcf83]">
-            {product.category.replaceAll('-', ' ')} · {product.availability}
+            {categoryName} · {product.availability.replaceAll('-', ' ')}
           </div>
-          <h2 className="font-display mt-2 pr-10 text-4xl font-semibold uppercase tracking-[0.035em] text-[#f6efd9]">
+          <h2
+            id="offering-name"
+            className="font-display mt-2 pr-10 text-4xl font-semibold uppercase tracking-[0.035em] text-[#f6efd9]"
+          >
             {product.name}
           </h2>
           <p className="mt-3 text-sm leading-7 text-[#cdc2a4]">
@@ -114,7 +129,7 @@ export function ProductDialog({
             <select
               value={variantId}
               onChange={(event) => setVariantId(event.target.value)}
-              className="mt-2 w-full border border-[#ece2c4]/25 bg-[#11141a] px-3 py-3 text-sm text-[#ece2c4]"
+              className="mt-2 w-full border border-[#ece2c4]/25 bg-[#11141a] px-3 py-3 text-base text-[#ece2c4]"
             >
               {product.variants.map((variant) => (
                 <option key={variant.id} value={variant.id}>
@@ -141,7 +156,10 @@ export function ProductDialog({
                 >
                   <Minus size={14} />
                 </button>
-                <span className="flex-1 text-center font-mono text-sm">
+                <span
+                  aria-live="polite"
+                  className="flex-1 text-center font-mono text-sm"
+                >
                   {quantity}
                 </span>
                 <button
@@ -165,11 +183,19 @@ export function ProductDialog({
                 onChange={(event) => setNote(event.target.value)}
                 maxLength={500}
                 placeholder="Color, dimensions, device…"
-                className="mt-2 h-11 w-full border border-[#ece2c4]/25 bg-transparent px-3 text-sm text-[#ece2c4] placeholder:text-[#6f6646]"
+                className="mt-2 h-11 w-full border border-[#ece2c4]/25 bg-transparent px-3 text-base text-[#ece2c4] placeholder:text-[#8f876e]"
               />
             </label>
           </div>
 
+          {error ? (
+            <p
+              role="alert"
+              className="mt-5 border border-[#c98b63]/50 bg-[#c98b63]/10 p-3 text-sm text-[#e7c3a9]"
+            >
+              {error}
+            </p>
+          ) : null}
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <button
               type="button"

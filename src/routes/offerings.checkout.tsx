@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Check, Pencil } from 'lucide-react'
-import { apiRequest, money } from '#/lib/api'
+import { ArrowLeft, ArrowRight, Pencil } from 'lucide-react'
+import { apiRequest, money, offeringImage } from '#/lib/api'
 import type { MemberProfile, Order } from '#/lib/api'
 import { useOrgAuth } from '#/lib/auth'
 import { useCart } from '#/lib/cart'
 import { MemberGate } from '#/components/shop/MemberGate'
 import { ProfileEditor } from '#/components/shop/ProfileEditor'
 import { ShopShell } from '#/components/shop/ShopShell'
+import { UnavailableLines } from '#/components/shop/UnavailableLines'
 
 export const Route = createFileRoute('/offerings/checkout')({
   head: () => ({
@@ -43,9 +45,12 @@ function Checkout() {
   const [loading, setLoading] = useState(true)
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState('')
-  const [declaredDollars, setDeclaredDollars] = useState('')
+  // Undefined until the member types: then theirs stands, even when empty.
+  const [typedDollars, setTypedDollars] = useState<string>()
   const [acknowledged, setAcknowledged] = useState(false)
   const [idempotencyKey] = useState(() => crypto.randomUUID())
+  const details = useRef<HTMLHeadingElement>(null)
+  const checkbox = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     auth
@@ -71,11 +76,42 @@ function Checkout() {
       .finally(() => setLoading(false))
   }, [auth])
 
+  // The button pressed goes away with its half of the page; the heading that
+  // takes its place takes the focus.
+  const [switched, setSwitched] = useState(false)
+  function switchTo(edit: boolean) {
+    setEditing(edit)
+    setSwitched(true)
+  }
   useEffect(() => {
-    if (cartState.cart && declaredDollars === '') {
-      setDeclaredDollars((cartState.cart.suggestedTotalCents / 100).toFixed(2))
+    if (switched) details.current?.focus()
+  }, [editing, switched])
+
+  const declaredDollars =
+    typedDollars ??
+    ((cartState.cart?.suggestedTotalCents ?? 0) / 100).toFixed(2)
+  const complete = Boolean(
+    profile?.preferredName &&
+    profile.email &&
+    profile.contactHandle &&
+    profile.shippingAddress,
+  )
+
+  /** Says what is missing, and goes there, instead of a button that is dead. */
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (cartState.cart?.unavailableItems?.length) {
+      setError('Remove what is no longer offered first.')
+    } else if (editing) {
+      setError('Save your member and shipping details first.')
+      details.current?.focus()
+    } else if (!acknowledged) {
+      setError('Tick the box to say you understand how donations work.')
+      checkbox.current?.focus()
+    } else {
+      void placeOrder()
     }
-  }, [cartState.cart, declaredDollars])
+  }
 
   async function placeOrder() {
     setPlacing(true)
@@ -117,7 +153,8 @@ function Checkout() {
     )
   }
 
-  if (!cartState.cart?.items.length) {
+  const { cart } = cartState
+  if (!cart || !(cart.items.length || cart.unavailableItems?.length)) {
     return (
       <div className="border border-[#ece2c4]/18 p-8 text-center">
         <h1 className="font-display text-5xl uppercase tracking-[0.03em]">
@@ -160,36 +197,55 @@ function Checkout() {
         </div>
       </div>
 
-      {error ? (
-        <div className="mt-6 border border-[#c98b63]/50 bg-[#c98b63]/10 p-4 text-sm text-[#e7c3a9]">
-          {error}
-        </div>
-      ) : null}
-
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div>
+        <div className="min-w-0">
+          <UnavailableLines />
           {editing ? (
-            <div className="border border-[#ece2c4]/18 p-6">
+            <div className="border border-[#ece2c4]/18 p-4 sm:p-6">
+              <div className="mb-6 flex items-center justify-between gap-3">
+                <h2
+                  ref={details}
+                  tabIndex={-1}
+                  className="font-display text-2xl uppercase tracking-[0.04em]"
+                >
+                  Your details
+                </h2>
+                {complete ? (
+                  <button
+                    type="button"
+                    onClick={() => switchTo(false)}
+                    className="min-h-11 px-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9dcf83]"
+                  >
+                    Keep them as they were
+                  </button>
+                ) : null}
+              </div>
               <ProfileEditor
                 profile={profile}
                 submitLabel="Save and review request"
                 onSaved={(saved) => {
                   setProfile(saved)
-                  setEditing(false)
+                  switchTo(false)
+                  setError('')
                 }}
               />
             </div>
           ) : (
             <div className="space-y-7">
-              <section className="border border-[#ece2c4]/18 p-6">
+              <section className="border border-[#ece2c4]/18 p-4 sm:p-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-display text-2xl uppercase tracking-[0.04em]">
+                  <h2
+                    ref={details}
+                    tabIndex={-1}
+                    className="font-display text-2xl uppercase tracking-[0.04em]"
+                  >
                     Member and shipping
                   </h2>
                   <button
                     type="button"
-                    onClick={() => setEditing(true)}
-                    className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-[#9dcf83]"
+                    onClick={() => switchTo(true)}
+                    aria-label="Edit member and shipping details"
+                    className="flex min-h-11 items-center gap-2 px-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#9dcf83]"
                   >
                     <Pencil size={12} /> Edit
                   </button>
@@ -222,18 +278,18 @@ function Checkout() {
                 </div>
               </section>
 
-              <section className="border border-[#ece2c4]/18 p-6">
+              <section className="border border-[#ece2c4]/18 p-4 sm:p-6">
                 <h2 className="font-display text-2xl uppercase tracking-[0.04em]">
                   Requested offerings
                 </h2>
                 <ul className="mt-5 space-y-4">
-                  {cartState.cart.items.map((item) => (
+                  {cart.items.map((item) => (
                     <li
                       key={item.itemId}
                       className="grid grid-cols-[70px_1fr_auto] gap-4 border-b border-dashed border-[#ece2c4]/16 pb-4"
                     >
                       <img
-                        src={item.imageUrl}
+                        src={offeringImage(item.imageUrl)}
                         alt=""
                         className="aspect-square w-[70px] object-cover"
                       />
@@ -263,26 +319,34 @@ function Checkout() {
           )}
         </div>
 
-        <aside className="h-fit border border-[#9dcf83]/35 bg-[#11141a] p-6 lg:sticky lg:top-36">
-          <div className="font-mono text-[9px] uppercase tracking-[0.24em] text-[#9dcf83]">
+        <form
+          onSubmit={submit}
+          noValidate
+          aria-labelledby="contribution-heading"
+          className="h-fit border border-[#9dcf83]/35 bg-[#11141a] p-4 sm:p-6 lg:sticky lg:top-36"
+        >
+          <h2
+            id="contribution-heading"
+            className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#9dcf83]"
+          >
             Suggested contribution
-          </div>
-          <dl className="mt-4 space-y-3 font-mono text-[11px]">
+          </h2>
+          <dl className="mt-4 space-y-3 font-mono text-[13px]">
             <div className="flex justify-between text-[#b8ad8d]">
               <dt>Items</dt>
-              <dd>{money(cartState.cart.suggestedItemsCents)}</dd>
+              <dd>{money(cart.suggestedItemsCents)}</dd>
             </div>
             <div className="flex justify-between text-[#b8ad8d]">
               <dt>U.S. shipping</dt>
-              <dd>{money(cartState.cart.suggestedShippingCents)}</dd>
+              <dd>{money(cart.suggestedShippingCents)}</dd>
             </div>
             <div className="flex justify-between border-t border-dashed border-[#ece2c4]/22 pt-4 text-base text-[#f3ead0]">
               <dt>Total</dt>
-              <dd>{money(cartState.cart.suggestedTotalCents)}</dd>
+              <dd>{money(cart.suggestedTotalCents)}</dd>
             </div>
           </dl>
           <label className="mt-6 block">
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#9f9676]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#b8ad8d]">
               Intended donation (optional)
             </span>
             <div className="mt-2 flex border border-[#ece2c4]/22">
@@ -291,36 +355,45 @@ function Checkout() {
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={declaredDollars}
-                onChange={(event) => setDeclaredDollars(event.target.value)}
-                className="w-full bg-transparent px-2 py-2.5 font-mono text-sm"
+                onChange={(event) => setTypedDollars(event.target.value)}
+                className="w-full min-w-0 bg-transparent px-2 py-2.5 font-mono text-base"
               />
             </div>
           </label>
-          <label className="mt-5 flex items-start gap-3 text-xs leading-5 text-[#aaa082]">
+          <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-[#cdc2a4]">
             <input
+              ref={checkbox}
               type="checkbox"
               checked={acknowledged}
               onChange={(event) => setAcknowledged(event.target.checked)}
-              className="mt-1 accent-[#9dcf83]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#9dcf83]"
             />
             <span>
               I understand this records a gift request. Any donation happens
               separately through PayPal or Venmo and is verified manually.
             </span>
           </label>
+          {error ? (
+            <p
+              role="alert"
+              className="mt-5 border border-[#c98b63]/50 bg-[#c98b63]/10 p-3 text-sm text-[#e7c3a9]"
+            >
+              {error}
+            </p>
+          ) : null}
           <button
-            type="button"
-            disabled={editing || placing || !acknowledged}
-            onClick={() => void placeOrder()}
-            className="mt-6 flex w-full items-center justify-between bg-[#9dcf83] px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[#0b0d12] hover:bg-[#b8e7a0] disabled:opacity-35"
+            type="submit"
+            disabled={placing}
+            className="mt-6 flex min-h-12 w-full items-center justify-between bg-[#9dcf83] px-4 py-3 font-mono text-[12px] uppercase tracking-[0.18em] text-[#0b0d12] hover:bg-[#b8e7a0] disabled:opacity-35"
           >
             {placing ? 'Recording…' : 'Record request'}
-            {placing ? <Check size={15} /> : <ArrowRight size={15} />}
+            <ArrowRight size={15} aria-hidden />
           </button>
-        </aside>
+        </form>
       </div>
     </>
   )

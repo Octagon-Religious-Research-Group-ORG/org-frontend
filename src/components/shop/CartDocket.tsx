@@ -1,10 +1,22 @@
+import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react'
-import { money } from '#/lib/api'
+import { money, offeringImage } from '#/lib/api'
 import { useCart } from '#/lib/cart'
+import { UnavailableLines } from './UnavailableLines'
 
 export function CartDocket() {
   const cartState = useCart()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { open } = cartState
+
+  // A real dialog: the page behind it is out of reach of Tab, Escape closes
+  // it, and the focus goes back to where it was.
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal()
+    else if (!open && dialog.current?.open) dialog.current.close()
+  }, [open])
+
   const count =
     cartState.cart?.items.reduce((total, item) => total + item.quantity, 0) ?? 0
 
@@ -23,14 +35,17 @@ export function CartDocket() {
         </span>
       </button>
 
-      {cartState.open ? (
-        <div className="fixed inset-0 z-[70] bg-black/70" role="presentation">
-          <button
-            type="button"
-            aria-label="Close offering docket"
-            className="absolute inset-0 h-full w-full cursor-default"
-            onClick={() => cartState.setOpen(false)}
-          />
+      <dialog
+        ref={dialog}
+        aria-label="Offering docket"
+        onClose={() => cartState.setOpen(false)}
+        // Only the shade around the docket is the dialog itself.
+        onClick={(event) => {
+          if (event.target === event.currentTarget) cartState.setOpen(false)
+        }}
+        className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-[#ece2c4] backdrop:bg-black/70"
+      >
+        {open ? (
           <aside
             aria-label="Offering docket"
             className="absolute right-0 top-0 flex h-full w-[min(460px,100%)] flex-col border-l border-[#9dcf83]/35 bg-[#0b0d12] shadow-2xl"
@@ -70,7 +85,10 @@ export function CartDocket() {
                   {cartState.error}
                 </p>
               ) : null}
-              {!cartState.loading && !cartState.cart?.items.length ? (
+              <UnavailableLines />
+              {!cartState.loading &&
+              !cartState.cart?.items.length &&
+              !cartState.cart?.unavailableItems?.length ? (
                 <div className="grid h-full place-items-center text-center">
                   <div>
                     <ShoppingBag
@@ -98,7 +116,7 @@ export function CartDocket() {
                     className="grid grid-cols-[70px_1fr_auto] gap-3 border-b border-dashed border-[#ece2c4]/18 pb-4"
                   >
                     <img
-                      src={item.imageUrl}
+                      src={offeringImage(item.imageUrl)}
                       alt=""
                       className="aspect-square w-[70px] object-cover"
                     />
@@ -119,7 +137,7 @@ export function CartDocket() {
                       type="button"
                       onClick={() => void cartState.removeItem(item.itemId)}
                       aria-label={`Remove ${item.productName}`}
-                      className="grid h-9 w-9 place-items-center text-[#9f9676] hover:text-[#c98b63]"
+                      className="grid h-11 w-11 place-items-center text-[#9f9676] hover:text-[#c98b63]"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -155,8 +173,8 @@ export function CartDocket() {
               </div>
             ) : null}
           </aside>
-        </div>
-      ) : null}
+        ) : null}
+      </dialog>
     </>
   )
 }

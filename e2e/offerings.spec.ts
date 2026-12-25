@@ -59,6 +59,10 @@ test('filters the catalog and records an offering in the guest docket', async ({
     const path = url.pathname
     if (path.endsWith('/products')) {
       await route.fulfill({ json: [product] })
+    } else if (path.endsWith('/offering-categories')) {
+      await route.fulfill({
+        json: [{ slug: 'laboratory-tools', name: 'Laboratory tools' }],
+      })
     } else if (path.endsWith('/donation-config')) {
       await route.fulfill({
         json: {
@@ -88,9 +92,7 @@ test('filters the catalog and records an offering in the guest docket', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tools for the work.' }),
   ).toBeVisible()
-  await page
-    .getByRole('button', { name: 'Laboratory tools', exact: true })
-    .click()
+  await page.getByRole('tab', { name: 'Laboratory tools', exact: true }).click()
   await page.getByRole('button', { name: /Mesh Tool/ }).click()
 
   await expect(
@@ -104,4 +106,21 @@ test('filters the catalog and records an offering in the guest docket', async ({
   await expect(docket).toBeVisible()
   await expect(docket.getByText('2 × Standard')).toBeVisible()
   await expect(docket.getByText('$39.00')).toBeVisible()
+})
+
+test('asks a guest to sign in before the catalogue can be edited', async ({
+  page,
+}) => {
+  const adminCalls: Array<string> = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/admin/')) {
+      adminCalls.push(request.url())
+    }
+  })
+  await page.goto('/admin/offerings')
+  await expect(
+    page.getByRole('heading', { name: 'Sign in to continue.' }),
+  ).toBeVisible()
+  await expect(page.getByText('Add an offering')).toHaveCount(0)
+  expect(adminCalls).toEqual([])
 })

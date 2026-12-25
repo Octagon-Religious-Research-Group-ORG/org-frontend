@@ -27,6 +27,15 @@ export function ProfileAdminLinks({
         </Link>
       ) : null}
 
+      {capabilities?.canEditWebsite ? (
+        <Link
+          to="/admin/offerings"
+          className="block border border-[#ece2c4]/18 px-4 py-3 text-center font-mono text-[9px] uppercase tracking-[0.18em] text-[#9f9676] no-underline hover:border-[#9dcf83] hover:text-[#9dcf83]"
+        >
+          Edit offerings
+        </Link>
+      ) : null}
+
       {capabilities?.canManageOrders ? (
         <Link
           to="/admin/orders"

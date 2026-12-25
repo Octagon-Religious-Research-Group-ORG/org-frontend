@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Check, Clipboard, ExternalLink, PackageCheck } from 'lucide-react'
-import { apiRequest, humanStatus, money } from '#/lib/api'
+import { apiRequest, humanStatus, money, offeringImage } from '#/lib/api'
 import type { DonationConfig, Order } from '#/lib/api'
 import { useOrgAuth } from '#/lib/auth'
 import { MemberGate } from '#/components/shop/MemberGate'
@@ -203,7 +203,7 @@ function OrderReceipt({ orderId }: { orderId: string }) {
                   className="grid grid-cols-[62px_1fr_auto] gap-4 border-b border-dashed border-[#ece2c4]/16 pb-4"
                 >
                   <img
-                    src={item.imageUrl}
+                    src={offeringImage(item.imageUrl)}
                     alt=""
                     className="aspect-square w-[62px] object-cover"
                   />

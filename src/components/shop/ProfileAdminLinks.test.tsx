@@ -48,6 +48,9 @@ describe('ProfileAdminLinks', () => {
         .getByRole('link', { name: 'Admin dashboard' })
         .getAttribute('href'),
     ).toBe('/admin')
+    expect(
+      screen.getByRole('link', { name: 'Edit offerings' }).getAttribute('href'),
+    ).toBe('/admin/offerings')
     expect(screen.queryByRole('link', { name: 'Admin order queue' })).toBeNull()
   })
 
@@ -68,5 +71,6 @@ describe('ProfileAdminLinks', () => {
         .getAttribute('href'),
     ).toBe('/admin/orders')
     expect(screen.queryByRole('link', { name: 'Edit Website' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Edit offerings' })).toBeNull()
   })
 })
