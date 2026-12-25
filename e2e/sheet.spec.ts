@@ -83,6 +83,20 @@ test.describe('the sheet of tabs', () => {
   })
 })
 
+test('there is one light and dark button, and it never lies over the words', async ({ page }) => {
+  for (const [width, inMenu] of [[500, true], [900, true], [1280, true], [1500, false]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/beliefs')
+    const button = page.getByRole('button', { name: 'Dark look' })
+    await expect(button).toHaveCount(1)
+    await expect(page.locator('header').getByRole('button', { name: 'Dark look' })).toHaveCount(
+      inMenu ? 1 : 0,
+    )
+    const [b, sheet] = [await button.boundingBox(), await page.locator('.sheet').boundingBox()]
+    if (!inMenu) expect(b!.x + b!.width).toBeLessThan(sheet!.x)
+  }
+})
+
 test('on paper every line is there', async ({ page }) => {
   await page.goto('/legal')
   await page.waitForLoadState('networkidle')
