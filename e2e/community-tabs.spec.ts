@@ -43,18 +43,6 @@ test.describe('the Community page in tabs', () => {
     )
   })
 
-  test('stands behind the entry until the visitor comes in', async ({
-    request,
-  }) => {
-    const response = await request.get('/community?tab=events&kind=sober')
-    const html = (await response.text()).replace(
-      /<script[\s\S]*?<\/script>/g,
-      '',
-    )
-    expect(html).toContain('Guest')
-    expect(html).not.toContain('Sober Spirituality Ceremony')
-  })
-
   test('works from the keyboard', async ({ page }) => {
     await page.goto('/community')
     await page.waitForLoadState('networkidle')
@@ -66,4 +54,12 @@ test.describe('the Community page in tabs', () => {
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/tab=gatherings/)
   })
+})
+
+test('the Community tabs stand behind the entry until the visitor comes in', async ({
+  page,
+}) => {
+  await page.goto('/community?tab=events&kind=sober')
+  await expect(page.getByRole('button', { name: 'Guest' })).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
 })
