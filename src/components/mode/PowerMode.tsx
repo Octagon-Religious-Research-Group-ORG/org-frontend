@@ -115,7 +115,7 @@ export function PowerMode() {
           : ''
     setSaid(line)
     if (!line) return
-    const timer = setTimeout(() => setSaid(''), 12_000)
+    const timer = setTimeout(() => setSaid(''), 14_000)
     return () => clearTimeout(timer)
   }, [state])
 

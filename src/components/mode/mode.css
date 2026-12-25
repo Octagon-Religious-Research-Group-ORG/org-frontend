@@ -195,7 +195,7 @@ html.org-mode main .group:nth-child(8n + 7) {
   background: rgb(11 13 18 / 0.92);
   font-size: 17px;
   line-height: 1.3;
-  animation: org-mode-said 12s linear forwards;
+  animation: org-mode-said 14s linear forwards;
 }
 .org-mode-said:empty {
   display: none;
@@ -354,7 +354,7 @@ html.org-mode-in-room .org-mode-field {
   z-index: 90;
 }
 .org-mode-dusk {
-  animation: org-mode-dusk 14s linear;
+  animation: org-mode-dusk 34s linear;
 }
 /* The page goes into the dark slowly, by the same light every second: a light page would otherwise be put out
    like a lamp. The curve is the screen's own (1 / 2.2). */
@@ -387,7 +387,7 @@ html.org-mode-in-room .org-mode-field {
   z-index: 92;
   background: #0b0d12;
   pointer-events: none;
-  animation: org-mode-dawn 4s linear forwards;
+  animation: org-mode-dawn 10s linear forwards;
 }
 @keyframes org-mode-dawn {
   0% {
@@ -448,30 +448,20 @@ html.org-mode-in-room .org-mode-field {
   text-align: center;
   animation: org-mode-hint 12s linear forwards;
 }
-/* Over a light page the line is on light paper too, and goes into the dark together with the page. */
+/* Over a light page the line is on light paper too, and is gone before the page is dark: left to the end it was the
+   brightest thing in the window, and its going was a jump. */
 html.org-mode-paper .org-mode-hint {
   background: #f8f5fd;
   color: #221d33;
-  animation: org-mode-hint-paper 14s linear forwards;
+  animation: org-mode-hint-paper 34s linear forwards;
 }
 @keyframes org-mode-hint-paper {
-  0% {
+  0%,
+  18% {
     opacity: 1;
   }
-  25% {
-    opacity: 0.877;
-  }
-  50% {
-    opacity: 0.73;
-  }
-  75% {
-    opacity: 0.532;
-  }
-  90% {
-    opacity: 0.351;
-  }
-  97% {
-    opacity: 0.203;
+  62% {
+    opacity: 0;
   }
   100% {
     opacity: 0;

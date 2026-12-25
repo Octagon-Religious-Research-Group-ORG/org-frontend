@@ -329,13 +329,13 @@ export function createEngine(
     dawn()
   }
 
-  // The page is back at once; the dark of the room lifts from it in four seconds, so that a light page does not burst in.
+  // The page is back at once; the dark of the room lifts from it in ten seconds, so that a light page does not burst in.
   function dawn() {
     if (calm.matches || !isLight(page)) return
     const veil = document.createElement('div')
     veil.className = 'org-mode-dawn'
     veil.addEventListener('animationend', () => veil.remove())
-    setTimeout(() => veil.remove(), 4500)
+    setTimeout(() => veil.remove(), 10500)
     host.append(veil)
   }
 
