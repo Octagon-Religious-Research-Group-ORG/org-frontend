@@ -106,6 +106,12 @@ const config = defineConfig({
         'src/components/members/ConnectionLists.tsx',
         'src/components/members/ConnectionsSettings.tsx',
         'src/components/admin/dashboard/ConnectionNameCard.tsx',
+        'src/lib/eam-training-api.ts',
+        'src/components/members/use-member-load.ts',
+        'src/components/members/EamStatusNote.tsx',
+        'src/components/members/EamTrainingPanel.tsx',
+        'src/components/admin/dashboard/EamTrainingSection.tsx',
+        'src/components/admin/dashboard/EamHolders.tsx',
       ],
       thresholds: {
         statements: 100,

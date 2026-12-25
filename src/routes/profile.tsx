@@ -5,6 +5,7 @@ import { apiRequest, humanStatus, money } from '#/lib/api'
 import type { MemberProfile, Order } from '#/lib/api'
 import type { WebsiteCapabilities } from '#/lib/content-types'
 import { useOrgAuth } from '#/lib/auth'
+import { EamStatusNote } from '#/components/members/EamStatusNote'
 import { MemberGate } from '#/components/shop/MemberGate'
 import { ProfileEditor } from '#/components/shop/ProfileEditor'
 import { ShopShell } from '#/components/shop/ShopShell'
@@ -196,6 +197,8 @@ function Profile() {
               </p>
             )}
           </section>
+
+          <EamStatusNote />
 
           <Link
             to="/settings/notifications"

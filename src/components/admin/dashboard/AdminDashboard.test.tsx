@@ -66,6 +66,9 @@ vi.mock('./ModerationSection', () => ({
     </button>
   ),
 }))
+vi.mock('./EamTrainingSection', () => ({
+  EamTrainingSection: () => <p>eam training stub</p>,
+}))
 vi.mock('./RolesSection', () => ({ RolesSection: () => <p>roles stub</p> }))
 vi.mock('./LogSection', () => ({ LogSection: () => <p>log stub</p> }))
 vi.mock('./FragmentsSection', () => ({
@@ -110,6 +113,7 @@ describe('AdminDashboard', () => {
     const expectations: Array<[string, string]> = [
       ['Members', 'members stub default none'],
       ['Claims', 'claims stub embedded'],
+      ['EaM training', 'eam training stub'],
       ['Roles', 'roles stub'],
       ['Log', 'log stub'],
       ['Search fragments', 'fragments stub'],
