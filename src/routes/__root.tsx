@@ -6,6 +6,8 @@ import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 
 import appCss from '../styles.css?url'
+import { SchemeSwitch } from '#/components/blotter/SchemeSwitch'
+import { SCHEME_SCRIPT } from '#/components/blotter/scheme'
 import { SearchOverlay } from '#/components/SearchOverlay'
 import { MemberProfileSync } from '#/components/shop/MemberProfileSync'
 import { OrgAuthProvider } from '#/lib/auth'
@@ -52,8 +54,9 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SCHEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -61,6 +64,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <CartProvider>
             <MemberProfileSync />
             {children}
+            <SchemeSwitch />
             <SearchOverlay />
           </CartProvider>
         </OrgAuthProvider>

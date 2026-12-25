@@ -1,0 +1,655 @@
+/*
+ * ORG's site as one sheet of blotter paper.
+ *
+ *   tokens   the two schemes, light (the one everyone meets first) and dark (kept as a choice)
+ *   ground   the printed sheet behind every page: eight colours of light, and the perforation
+ *   sheet    a page's sections as tabs, joined along their perforations
+ *   tab-sheet  a tab torn off to be read: a native <dialog>
+ *
+ * Nothing here moves by itself. Every colour comes from ORG's own tones (brand-assets/blotter).
+ */
+
+/* ---- tokens ------------------------------------------------------------ */
+
+:root {
+  /* The eight wedges, from the top, clockwise. The same in both schemes. */
+  --w1: #5a43f0;
+  --w2: #9a4dff;
+  --w3: #d04ce8;
+  --w4: #e65aa8;
+  --w5: #f29a3a;
+  --w6: #e4d548;
+  --w7: #6fd84a;
+  --w8: #3ccfe0;
+
+  color-scheme: light;
+  --ground: #f1edfa;
+  --ground-light: 36%;
+  --core: rgba(250, 247, 255, 0.88);
+  --ring: rgba(107, 79, 160, 0.2);
+  --paper: #f8f5fd;
+  --tab: rgba(248, 245, 253, 0.8);
+  --tab-wash: 20%;
+  --ink: #221d33;
+  --ink-soft: #3b3254;
+  --ink-mute: #4c416a;
+  --ink-violet: #4a22a8;
+  --ink-green: #065443;
+  --ink-rust: #7a3208;
+  --rule: rgba(42, 31, 82, 0.2);
+  --rule-strong: rgba(42, 31, 82, 0.42);
+  --slit: rgba(42, 31, 82, 0.42);
+  --slit-edge: rgba(255, 255, 255, 0.85);
+  --nav: rgba(243, 239, 252, 0.62);
+  --nav-label: rgba(248, 245, 253, 0.92);
+  --nav-art: 0.72;
+  --nav-art-on: 1;
+  --nav-on: #2a1f52;
+  --nav-on-ink: #f5f3fa;
+  --perf-seam: rgba(42, 31, 82, 0.6);
+  --veil: rgba(42, 31, 82, 0.5);
+}
+
+:root[data-scheme='dark'] {
+  color-scheme: dark;
+  --ground: #0b0d12;
+  --ground-light: 11%;
+  --core: rgba(11, 13, 18, 0.72);
+  --ring: rgba(232, 224, 206, 0.09);
+  --paper: #12121b;
+  --tab: rgba(22, 21, 32, 0.8);
+  --tab-wash: 13%;
+  --ink: #f3ead0;
+  --ink-soft: #d8ceb0;
+  --ink-mute: #b8ad8d;
+  --ink-violet: #e9c987;
+  --ink-green: #9dcf83;
+  --ink-rust: #e7c3a9;
+  --rule: rgba(236, 226, 196, 0.16);
+  --rule-strong: rgba(236, 226, 196, 0.34);
+  --slit: rgba(236, 226, 196, 0.42);
+  --slit-edge: transparent;
+  --nav: rgba(11, 13, 18, 0.78);
+  --nav-label: rgba(11, 13, 18, 0.78);
+  --nav-art: 0.34;
+  --nav-art-on: 0.6;
+  --nav-on: #ece2c4;
+  --nav-on-ink: #221d33;
+  --perf-seam: rgba(236, 226, 196, 0.9);
+  --veil: rgba(5, 5, 10, 0.72);
+}
+
+html {
+  background: var(--ground);
+}
+
+.sheet-page {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* ---- ground ------------------------------------------------------------ */
+
+.blotter-ground {
+  --turn: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, var(--core), transparent 58vmax),
+    conic-gradient(
+      from calc(var(--turn) * 45deg) at 50% 42%,
+      color-mix(in oklab, var(--w1) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w2) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w3) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w4) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w5) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w6) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w7) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w8) var(--ground-light), var(--ground)),
+      color-mix(in oklab, var(--w1) var(--ground-light), var(--ground))
+    );
+}
+
+/* The perforation: long slits, short bridges, as on the photographed sheet (perforated_sheet.jpeg). */
+.blotter-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23fff' stroke-opacity='.8' d='M0 1.5h72M1.5 0v72'/%3E%3Cpath stroke='%232a1f52' stroke-opacity='.2' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
+  background-position: 50% 0;
+}
+
+/* Faint where people read, clear at the sides. */
+.blotter-ground::after,
+.blotter-ground svg {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(50% - 720px),
+    rgb(0 0 0 / 0.5) calc(50% - 590px) calc(50% + 590px),
+    #000 calc(50% + 720px)
+  );
+}
+
+:root[data-scheme='dark'] .blotter-ground::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23ece2c4' stroke-opacity='.075' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
+}
+
+.blotter-ground svg {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 150vmax;
+  height: 150vmax;
+  translate: -50% -50%;
+}
+
+.blotter-ground polygon {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---- sheet ------------------------------------------------------------- */
+
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+}
+
+.sheet-pair {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+}
+
+.tab,
+.tab-sheet {
+  --hue: var(--w1);
+  --turn: 0;
+  --slit-x: repeating-linear-gradient(to right, var(--slit) 0 14px, transparent 14px 18px);
+  --slit-y: repeating-linear-gradient(to bottom, var(--slit) 0 14px, transparent 14px 18px);
+  --edge-x: repeating-linear-gradient(to right, var(--slit-edge) 0 14px, transparent 14px 18px);
+  --edge-y: repeating-linear-gradient(to bottom, var(--slit-edge) 0 14px, transparent 14px 18px);
+}
+
+.tab {
+  position: relative;
+  min-width: 0;
+  scroll-margin-top: 170px;
+  background:
+    var(--slit-x) 0 0 / 100% 1px no-repeat,
+    var(--slit-x) 0 100% / 100% 1px no-repeat,
+    var(--slit-y) 0 0 / 1px 100% no-repeat,
+    var(--slit-y) 100% 0 / 1px 100% no-repeat,
+    var(--edge-x) 0 1px / 100% 1px no-repeat,
+    var(--edge-y) 1px 0 / 1px 100% no-repeat,
+    linear-gradient(140deg, color-mix(in srgb, var(--hue) var(--tab-wash), transparent), transparent 62%),
+    var(--tab);
+}
+
+/* The eight colours take turns along the sheet, one to a tab. */
+.sheet > .tab:nth-child(8n + 2) { --hue: var(--w2); --turn: 1; }
+.sheet > .tab:nth-child(8n + 3) { --hue: var(--w3); --turn: 2; }
+.sheet > .tab:nth-child(8n + 4) { --hue: var(--w4); --turn: 3; }
+.sheet > .tab:nth-child(8n + 5) { --hue: var(--w5); --turn: 4; }
+.sheet > .tab:nth-child(8n + 6) { --hue: var(--w6); --turn: 5; }
+.sheet > .tab:nth-child(8n + 7) { --hue: var(--w7); --turn: 6; }
+.sheet > .tab:nth-child(8n + 8) { --hue: var(--w8); --turn: 7; }
+
+.tab-wide {
+  grid-column: 1 / -1;
+}
+
+.tab-face {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px 24px 26px;
+}
+
+.tab-face-short {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* ORG's octagon in its eight colours, with the section's own number in its core. */
+.tab-mark {
+  display: grid;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
+  background: conic-gradient(
+    from calc(-22.5deg - var(--turn) * 45deg),
+    var(--w1) 0 45deg,
+    var(--w2) 0 90deg,
+    var(--w3) 0 135deg,
+    var(--w4) 0 180deg,
+    var(--w5) 0 225deg,
+    var(--w6) 0 270deg,
+    var(--w7) 0 315deg,
+    var(--w8) 0
+  );
+}
+
+.tab-mark > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  clip-path: inherit;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-title {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.tab-title-long {
+  max-width: 64ch;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* The whole tab opens it: the heading's link is stretched over its tab. */
+.tab-open {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tab-open::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.tab-open:focus-visible {
+  outline: none;
+}
+
+.tab-open:focus-visible::before {
+  outline: 3px solid var(--ink-violet);
+  outline-offset: -5px;
+}
+
+.tab-lead {
+  margin: 0;
+  max-width: 66ch;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/* A link inside the first words stays a link of its own, above the tab's. */
+.tab-lead a {
+  position: relative;
+  z-index: 2;
+  color: var(--ink-violet);
+  text-underline-offset: 3px;
+}
+
+.tab-more {
+  margin: auto 0 0;
+  padding-top: 4px;
+  color: var(--ink-violet);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+
+.tab:hover .tab-more {
+  text-decoration-color: currentColor;
+}
+
+/* A corner that lifts, as a tab does before it is torn off. */
+.tab-peels::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--hue) 55%, var(--paper)) 50%,
+    var(--ground) 50%
+  );
+  scale: 0.6;
+  transform-origin: 100% 100%;
+  transition: scale 180ms ease-out;
+}
+
+.tab-peels:hover::after,
+.tab-peels:focus-within::after {
+  scale: 1;
+}
+
+.tab-matched {
+  box-shadow: inset 0 0 0 3px #d4a24a;
+}
+
+/* ---- the full text of a tab --------------------------------------------- */
+
+.tab-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.tab-text a:not(.tab-open) {
+  color: var(--ink-violet);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+
+.tab-text a:not(.tab-open):hover {
+  text-decoration-color: currentColor;
+}
+
+.tab-sheet {
+  width: min(840px, calc(100% - 24px));
+  max-width: none;
+  max-height: min(88dvh, 980px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    var(--slit-x) 0 0 / 100% 2px no-repeat,
+    var(--slit-x) 0 100% / 100% 2px no-repeat,
+    var(--slit-y) 0 0 / 2px 100% no-repeat,
+    var(--slit-y) 100% 0 / 2px 100% no-repeat,
+    linear-gradient(150deg, color-mix(in srgb, var(--hue) 24%, transparent), transparent 46%),
+    linear-gradient(330deg, color-mix(in srgb, var(--w8) 16%, transparent), transparent 40%),
+    var(--paper);
+}
+
+.tab-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  animation: tab-tear 200ms ease-out;
+}
+
+.tab-sheet::backdrop {
+  background: var(--veil);
+}
+
+@keyframes tab-tear {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(-0.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-sheet[open] {
+    animation: none;
+  }
+}
+
+.tab-sheet-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px 14px 26px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab-sheet-where {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  color: var(--ink-mute);
+  font-size: 14px;
+}
+
+.tab-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 26px 30px;
+}
+
+.tab-sheet-body:focus-visible {
+  outline-offset: -4px;
+}
+
+.tab-sheet-title {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-size: clamp(22px, 3.4vw, 32px);
+  font-weight: 300;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.tab-sheet-foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.sheet-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sheet-button:hover:not(:disabled) {
+  border-color: var(--ink-violet);
+  color: var(--ink-violet);
+}
+
+.sheet-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sheet-button:focus-visible,
+.tab-sheet-body:focus-visible,
+.sheet-page a:focus-visible,
+.scheme-switch:focus-visible {
+  outline-color: var(--ink-violet);
+}
+
+/*
+ * A closed tab keeps its text where the browser's own "find in page" can reach it. The script adds
+ * is-findable; the text then sits behind hidden="until-found", unseen and out of the tab order.
+ */
+.tab-sheet.is-findable:not([open]) {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 0;
+  margin: 0;
+  background: none;
+}
+
+.tab-sheet.is-findable:not([open]) > :not(.tab-sheet-body) {
+  display: none;
+}
+
+/*
+ * All the text on the page itself: on request, on paper, and where no script runs. The short faces step
+ * back so that nothing is said twice.
+ */
+.sheet[data-read-all] {
+  display: block;
+}
+
+.sheet[data-read-all] .tab {
+  margin-bottom: 18px;
+}
+
+.sheet[data-read-all] .tab-has-sheet > .tab-face,
+.sheet[data-read-all] .tab-has-sheet::after,
+.sheet[data-read-all] .tab-sheet:not([open]) > :not(.tab-sheet-body) {
+  display: none;
+}
+
+.sheet[data-read-all] .tab-sheet:not([open]) {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  max-height: none;
+  background: none;
+}
+
+.sheet[data-read-all] .tab-sheet:not([open]) > .tab-sheet-body {
+  content-visibility: visible;
+  overflow: visible;
+}
+
+@media (scripting: none) {
+  .sheet { display: block; }
+  .sheet .tab { margin-bottom: 18px; }
+  .sheet .tab-has-sheet > .tab-face,
+  .sheet .tab-has-sheet::after,
+  .sheet .tab-sheet > :not(.tab-sheet-body),
+  .sheet-read-all,
+  .scheme-switch { display: none; }
+  .sheet .tab-sheet {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    background: none;
+  }
+  .sheet .tab-sheet > .tab-sheet-body { overflow: visible; }
+}
+
+@media print {
+  :root,
+  :root[data-scheme='dark'] {
+    --ground: #fff;
+    --paper: #fff;
+    --tab: #fff;
+    --tab-wash: 0%;
+    --ink: #000;
+    --ink-soft: #111;
+    --ink-mute: #333;
+    --ink-violet: #2a1f52;
+    --rule: #999;
+  }
+  .blotter-ground,
+  .scheme-switch,
+  .sheet-read-all,
+  .sheet-page > header { display: none !important; }
+  .sheet { display: block; }
+  .sheet .tab { margin-bottom: 12px; }
+  .sheet .tab-has-sheet > .tab-face,
+  .sheet .tab-has-sheet::after,
+  .sheet .tab-sheet > :not(.tab-sheet-body) { display: none !important; }
+  .sheet .tab-sheet,
+  .sheet .tab-sheet.is-findable:not([open]) {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    max-height: none;
+    background: none;
+  }
+  .sheet .tab-sheet > .tab-sheet-body {
+    content-visibility: visible !important;
+    overflow: visible;
+  }
+}
+
+/* ---- the choice of scheme ----------------------------------------------- */
+
+.scheme-switch {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 30;
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Beside the page there is room for its name; over the page the picture alone keeps out of the way. */
+.scheme-switch em {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+@media (min-width: 1500px) {
+  .scheme-switch { padding: 0 14px; }
+  .scheme-switch em {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+.scheme-switch:hover {
+  border-color: var(--ink-violet);
+  color: var(--ink-violet);
+}
+
+.scheme-switch > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root:not([data-scheme='dark']) .scheme-switch > .to-light,
+:root[data-scheme='dark'] .scheme-switch > .to-dark {
+  display: none;
+}

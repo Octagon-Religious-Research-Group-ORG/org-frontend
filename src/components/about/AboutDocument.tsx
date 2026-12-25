@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import type { AboutPageContent } from '#/lib/content-types'
 import { SiteNav } from '#/components/SiteNav'
-import { AboutArticleBlock, AboutContactBlock } from './AboutArticleBlocks'
+import { BlotterGround } from '#/components/blotter/BlotterGround'
+import { ReadAllButton } from '#/components/blotter/SheetTab'
+import { useSheet } from '#/components/blotter/useSheet'
 import {
-  ABOUT_DOCUMENT_STYLES,
-  ABOUT_NOISE_URL,
-  ABOUT_VIGNETTE_BACKGROUND,
-  octagonPoints,
-} from './about-document-theme'
+  AboutArticleBlock,
+  AboutContactBlock,
+  articleMatches,
+} from './AboutArticleBlocks'
+import { ABOUT_DOCUMENT_STYLES } from './about-document-theme'
 
 export function AboutDocument({ content }: { content: AboutPageContent }) {
   const location = useLocation()
@@ -28,6 +30,25 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
       label: content.contact.eyebrow,
     },
   ]
+
+  const sheet = useSheet(
+    content.articles
+      .filter((article) => article.body.length > 0)
+      .map((article) => article.id),
+  )
+
+  // Arriving from search: open the first article that holds the words
+  useEffect(() => {
+    if (!searchTerm) return
+    const timer = setTimeout(() => {
+      const first = content.articles.find((article) =>
+        articleMatches(article, searchTerm),
+      )
+      if (first && !window.location.hash) sheet.open(first.id)
+    }, 110)
+    return () => clearTimeout(timer)
+    // Once for each search, not each time an article opens or closes.
+  }, [searchTerm])
 
   const [active, setActive] = useState(tableOfContents[0].id)
   const [progress, setProgress] = useState(0)
@@ -62,38 +83,13 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
   }, [])
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
+    <div className="sheet-page org-scheme relative min-h-screen w-full overflow-x-hidden">
       <style>{ABOUT_DOCUMENT_STYLES}</style>
-
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: ABOUT_VIGNETTE_BACKGROUND }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.07] mix-blend-overlay"
-        style={{ backgroundImage: ABOUT_NOISE_URL }}
-      />
-      <svg
-        aria-hidden
-        viewBox="0 0 1000 1000"
-        className="pointer-events-none fixed left-1/2 top-[-14%] z-0 h-[min(120vmin,1200px)] w-[min(120vmin,1200px)] -translate-x-1/2 opacity-[0.5] animate-[v2-rotate_120s_linear_infinite]"
-      >
-        {[470, 380, 290, 200].map((radius, index) => (
-          <polygon
-            key={radius}
-            points={octagonPoints(500, 500, radius)}
-            fill="none"
-            stroke="rgba(212,162,74,0.10)"
-            strokeWidth={index === 0 ? 1 : 0.5}
-          />
-        ))}
-      </svg>
+      <BlotterGround />
 
       <div className="fixed inset-x-0 top-0 z-50 h-[2px] bg-transparent">
         <div
-          className="h-full origin-left bg-[#d4a24a]"
+          className="h-full origin-left bg-[var(--ink-violet)]"
           style={{
             transform: `scaleX(${progress})`,
             transition: 'transform 90ms linear',
@@ -105,29 +101,28 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
 
       <section className="relative z-[3] mx-auto max-w-[1180px] px-[clamp(16px,4vw,40px)] pb-[clamp(36px,6vh,64px)] pt-[clamp(180px,21vh,235px)] text-center">
         <h1
-          className="ab-rise m-0 font-thin uppercase leading-[0.95] tracking-[0.12em] text-[#f6efd9]"
+          className="ab-rise m-0 font-extralight uppercase leading-[0.95] tracking-[0.12em] text-[var(--ink)]"
           style={{ fontSize: 'clamp(44px,9vw,120px)', animationDelay: '200ms' }}
         >
           {content.title}
         </h1>
 
         <div
-          className="ab-rise mx-auto mt-8 inline-flex items-center gap-2.5 border border-[rgba(212,162,74,0.22)] bg-[rgba(212,162,74,0.04)] px-4 py-2 text-[10px] uppercase tracking-[0.22em] text-[#b8ad8d]"
+          className="ab-rise mx-auto mt-8 inline-flex items-center gap-2.5 border border-[var(--rule-strong)] bg-[var(--tab)] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-[var(--ink-soft)]"
           style={{ animationDelay: '440ms' }}
         >
           <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#d4a24a] opacity-60" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#d4a24a]" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--ink-violet)]" />
           </span>
           {content.statusNote}
         </div>
 
         {searchTerm ? (
-          <div className="ab-rise mt-4 text-[10px] uppercase tracking-[0.34em] text-[#d4a24a]">
+          <div className="ab-rise mt-4 text-[12px] uppercase tracking-[0.2em] text-[var(--ink)]">
             SEARCHING “{searchTerm}” —{' '}
             <button
               onClick={() => navigate({ to: location.pathname, search: {} })}
-              className="underline decoration-dotted hover:text-[#f0e6d0]"
+              className="underline decoration-dotted hover:text-[var(--ink-violet)]"
             >
               CLEAR
             </button>
@@ -135,10 +130,10 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
         ) : null}
       </section>
 
-      <div className="relative z-[3] mx-auto grid max-w-[1180px] grid-cols-1 gap-x-12 px-[clamp(16px,4vw,40px)] pb-24 lg:grid-cols-[210px_minmax(0,780px)] lg:justify-center">
+      <div className="relative z-[3] mx-auto grid max-w-[1180px] grid-cols-1 gap-x-12 px-[clamp(16px,4vw,40px)] pb-28 lg:grid-cols-[210px_minmax(0,780px)] lg:justify-center">
         <aside className="mb-10 lg:mb-0">
           <nav className="sticky top-[160px]">
-            <div className="mb-4 text-[10px] uppercase tracking-[0.34em] text-[#9f9676]">
+            <div className="mb-4 text-[14px] text-[var(--ink-soft)]">
               Contents
             </div>
             <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -148,14 +143,20 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      onClick={() => setActive(item.id)}
-                      className={`group flex items-center gap-3 border-l-2 py-1.5 pl-3 text-[12px] no-underline transition-colors ${
+                      onClick={(event) => {
+                        setActive(item.id)
+                        if (event.metaKey || event.ctrlKey || event.shiftKey) return
+                        if (!sheet.ids.includes(item.id)) return
+                        event.preventDefault()
+                        sheet.open(item.id)
+                      }}
+                      className={`group flex items-center gap-3 border-l-2 py-1.5 pl-3 text-[13px] no-underline transition-colors ${
                         isActive
-                          ? 'border-[#d4a24a] text-[#f3ead0]'
-                          : 'border-transparent text-[#9f9676] hover:border-[rgba(212,162,74,0.4)] hover:text-[#cdc2a4]'
+                          ? 'border-[var(--ink-violet)] text-[var(--ink)]'
+                          : 'border-transparent text-[var(--ink-soft)] hover:border-[var(--rule-strong)] hover:text-[var(--ink)]'
                       }`}
                     >
-                      <span className="truncate font-light tracking-wide">
+                      <span className="truncate">
                         {item.label}
                       </span>
                     </a>
@@ -166,15 +167,24 @@ export function AboutDocument({ content }: { content: AboutPageContent }) {
           </nav>
         </aside>
 
-        <main className="flex min-w-0 flex-col gap-[clamp(52px,8vh,88px)]">
-          {content.articles.map((article, index) => (
-            <AboutArticleBlock
-              key={article.id}
-              article={article}
-              index={index}
-            />
-          ))}
-          <AboutContactBlock contact={content.contact} />
+        <main className="min-w-0">
+          <div className="mb-6">
+            <ReadAllButton control={sheet} />
+          </div>
+          <div
+            className="sheet sheet-pair"
+            data-read-all={sheet.readAll ? '' : undefined}
+          >
+            {content.articles.map((article) => (
+              <AboutArticleBlock
+                key={article.id}
+                article={article}
+                sheet={sheet}
+                searchTerm={searchTerm}
+              />
+            ))}
+            <AboutContactBlock contact={content.contact} />
+          </div>
         </main>
       </div>
     </div>

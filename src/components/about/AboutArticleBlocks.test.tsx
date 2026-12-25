@@ -8,7 +8,6 @@ describe('About article blocks', () => {
   it('renders nested outline text and internal cross-reference links', () => {
     render(
       <AboutArticleBlock
-        index={0}
         article={{
           id: 'mission',
           roman: 'I',

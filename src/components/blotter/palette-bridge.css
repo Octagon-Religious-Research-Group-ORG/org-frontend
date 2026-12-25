@@ -1,0 +1,98 @@
+/*
+ * The light scheme for pages that name their colours one by one (the offerings, the member pages, the
+ * editor, search, the calendar door). Those files keep the dark palette they were written in; here each of
+ * those colours is given its light counterpart, by what it does: words, surfaces or lines. New pages can use
+ * the tokens in blotter.css instead, and then need nothing here.
+ *
+ * It applies inside .org-scheme only, so the design studies under /archive keep their own colours.
+ */
+
+:root:not([data-scheme='dark']) .org-scheme {
+  /* words */
+  &[class~='text-[#ece2c4]'],
+  & :is([class~='text-[#ece2c4]'], [class~='text-[#f6efd9]'], [class~='text-[#f3ead0]'], [class~='text-[#f0e6d0]']),
+  & :is([class~='hover:text-[#ece2c4]'], [class~='hover:text-[#f0e6d0]'], [class~='hover:text-white']):hover,
+  & .group:hover :is([class~='group-hover:text-[#ece2c4]'], [class~='group-hover:text-white']) {
+    color: var(--ink);
+  }
+  & :is([class~='text-[#d8ceb0]'], [class~='text-[#cdc2a4]'], [class~='text-[#cfc4a5]'], [class~='text-[#ded3b3]']) {
+    color: var(--ink-soft);
+  }
+  & :is(
+      [class~='text-[#b8ad8d]'],
+      [class~='text-[#9f9676]'],
+      [class~='text-[#aaa082]'],
+      [class~='text-[#a99f7c]'],
+      [class~='text-[#8f876e]'],
+      [class~='text-[#7f775f]'],
+      [class~='text-[#6f684f]']
+    ),
+  & :is([class*='placeholder:text-[#']):is(input, textarea)::placeholder {
+    color: var(--ink-mute);
+  }
+  & :is([class~='text-[#9dcf83]'], [class~='text-[#9dcf83]/60'], [class~='text-[#b8e7a0]']),
+  & :is([class~='hover:text-[#9dcf83]'], [class~='hover:text-[#b8e7a0]']):hover,
+  & .group:hover [class~='group-hover:text-[#9dcf83]'] {
+    color: var(--ink-green);
+  }
+  & :is([class~='text-[#d4a24a]'], [class~='text-[#f1d78a]'], [class~='text-[#e9c987]'], [class~='text-[#e2bd65]']),
+  & :is([class~='hover:text-[#d4a24a]']):hover {
+    color: var(--ink-violet);
+  }
+  & :is([class~='text-[#c98b63]'], [class~='text-[#e7c3a9]']),
+  & :is([class~='hover:text-[#c98b63]']):hover {
+    color: var(--ink-rust);
+  }
+  /* dark words on a filled button stay dark */
+  & [class~='hover:text-[#0b0d12]']:hover {
+    color: #0b0d12;
+  }
+
+  /* hairline letters need a little more ink on paper than they do on black */
+  & .font-thin {
+    font-weight: 300;
+  }
+
+  /* surfaces */
+  &[class~='bg-[#0b0d12]'] {
+    background-color: var(--ground);
+  }
+  & :is([class~='bg-[#0b0d12]'], [class*='bg-[#0b0d12]/'], [class~='bg-[#11141a]'], [class*='bg-[#080a0e]']) {
+    background-color: var(--paper);
+  }
+  & :is([class*='bg-[rgba(236,226,196,'], [class*='bg-[rgba(212,162,74,']) {
+    background-color: var(--tab);
+  }
+  & [class~='bg-[#ece2c4]/14'] {
+    background-color: var(--rule);
+  }
+  & [class~='from-[#0b0d12]'] {
+    --tw-gradient-from: var(--paper);
+  }
+  & [class*='via-[#0b0d12]'] {
+    --tw-gradient-via: color-mix(in srgb, var(--paper) 80%, transparent);
+  }
+  /* the scalloped edge of the docket is painted in the page's own dark */
+  & [style*='11, 13, 18'] {
+    background-image: radial-gradient(circle, transparent 6px, var(--paper) 6.5px) !important;
+  }
+
+  /* lines */
+  & :is([class*=' border-[#ece2c4]'], [class^='border-[#ece2c4]'], [class*='border-[rgba(236,226,196,'], [class*='divide-[#ece2c4]']) {
+    border-color: var(--rule);
+  }
+  & :is(input, select, textarea, a, button):is([class*='border-[#ece2c4]'], [class*='border-[rgba(236,226,196,']) {
+    border-color: var(--rule-strong);
+  }
+  & :is([class*=' border-[#9dcf83]'], [class^='border-[#9dcf83]']),
+  & [class*='hover:border-[#9dcf83]']:hover {
+    border-color: var(--ink-green);
+  }
+  & :is([class*=' border-[#d4a24a]'], [class^='border-[#d4a24a]'], [class*='border-[rgba(212,162,74,']),
+  & [class*='hover:border-[#d4a24a]']:hover {
+    border-color: var(--ink-violet);
+  }
+  & :is([class*=' border-[#c98b63]'], [class^='border-[#c98b63]']) {
+    border-color: var(--ink-rust);
+  }
+}

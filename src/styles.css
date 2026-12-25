@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./components/blotter/blotter.css";
+@import "./components/blotter/palette-bridge.css";
 
 :root {
   --font-helvetica: 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
@@ -37,7 +39,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #9dcf83;
+  outline: 2px solid var(--ink-violet);
   outline-offset: 3px;
 }
 
@@ -47,6 +49,7 @@ body {
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -73,8 +76,8 @@ mark {
 
 /* Stronger emphasis on matching lines/blocks when arriving via search (?q=) */
 .search-match {
-  background-color: rgba(212, 162, 74, 0.07) !important;
-  border-left-color: #d4a24a !important;
+  background-color: rgba(212, 162, 74, 0.2) !important;
+  box-shadow: inset 3px 0 0 #d4a24a;
 }
 
 /* Subtle focus treatment for the archive search input */
