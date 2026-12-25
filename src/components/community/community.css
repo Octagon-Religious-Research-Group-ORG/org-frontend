@@ -360,6 +360,9 @@
 
 .cm-said a {
   color: var(--cm-link);
+  text-decoration: underline;
+  text-decoration-color: var(--cm-rule-strong);
+  text-underline-offset: 4px;
 }
 
 .cm-root :is(.cm-tab, .cm-button, a):focus-visible {
