@@ -5,6 +5,7 @@ import { buttonStyle, primaryStyle } from '#/components/members/editor-styles'
 import { LoadState, useAdminLoad } from './admin-shared'
 import { AnchorsSection } from './AnchorsSection'
 import { DeletedPagesSection } from './DeletedPagesSection'
+import { EamTrainingSection } from './EamTrainingSection'
 import { FragmentsSection } from './FragmentsSection'
 import { InboxSection } from './InboxSection'
 import { LogSection } from './LogSection'
@@ -18,6 +19,7 @@ export const SECTIONS = [
   { id: 'members', label: 'Members' },
   { id: 'deleted', label: 'Deleted pages' },
   { id: 'claims', label: 'Claims' },
+  { id: 'eam', label: 'EaM training' },
   { id: 'roles', label: 'Roles' },
   { id: 'moderation', label: 'Moderation queue' },
   { id: 'log', label: 'Log' },
@@ -102,6 +104,7 @@ export function AdminDashboard({
           )}
           {section === 'deleted' && <DeletedPagesSection />}
           {section === 'claims' && <AdminClaims embedded />}
+          {section === 'eam' && <EamTrainingSection />}
           {section === 'roles' && <RolesSection />}
           {section === 'moderation' && (
             <ModerationSection

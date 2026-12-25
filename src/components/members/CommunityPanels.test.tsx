@@ -20,6 +20,9 @@ vi.mock('./ChatsPanel', () => ({ ChatsPanel: () => <div>chats</div> }))
 vi.mock('./EamRequestPanel', () => ({
   EamRequestPanel: () => <div>eam request</div>,
 }))
+vi.mock('./EamTrainingPanel', () => ({
+  EamTrainingPanel: () => <div>eam training</div>,
+}))
 
 afterEach(cleanup)
 
@@ -47,6 +50,7 @@ describe('CommunityPanels', () => {
     expect(screen.getByText('directory')).toBeTruthy()
     expect(screen.getByText('chats')).toBeTruthy()
     expect(screen.getByText('eam request')).toBeTruthy()
+    expect(screen.getByText('eam training')).toBeTruthy()
     expect(screen.getByRole('navigation')).toBeTruthy()
   })
 })

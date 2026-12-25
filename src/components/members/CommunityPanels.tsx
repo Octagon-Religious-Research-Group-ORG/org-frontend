@@ -1,5 +1,6 @@
 import { ChatsPanel } from './ChatsPanel'
 import { EamRequestPanel } from './EamRequestPanel'
+import { EamTrainingPanel } from './EamTrainingPanel'
 import { MembersDirectory } from './MembersDirectory'
 import { ReferenceLinks } from './ReferenceLinks'
 
@@ -10,6 +11,7 @@ export function CommunityPanels() {
       <MembersDirectory />
       <ChatsPanel />
       <EamRequestPanel />
+      <EamTrainingPanel />
       <ReferenceLinks />
     </>
   )
