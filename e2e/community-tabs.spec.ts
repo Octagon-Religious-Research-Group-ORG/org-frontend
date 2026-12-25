@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test'
+
+test.describe('the Community page in tabs', () => {
+  test('gives each tab an address and the back button steps through them', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = []
+    page.on('pageerror', (error) => pageErrors.push(error.message))
+
+    await page.goto('/community')
+    await page.waitForLoadState('networkidle')
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+    await expect(tab('Events and ceremonies')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await tab('Sober ceremonies').click()
+    await expect(page).toHaveURL(/tab=events&kind=sober/)
+    await tab('Voting').click()
+    await expect(page).toHaveURL(/tab=voting/)
+    await expect(page.getByRole('tabpanel')).toContainText(
+      'Member-only Voting Seniority',
+    )
+
+    await page.goBack()
+    await expect(tab('Sober ceremonies')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(pageErrors).toEqual([])
+  })
+
+  test('opens a tab from its address, before any script runs', async ({
+    request,
+  }) => {
+    const response = await request.get('/community?tab=events&kind=sober')
+    // The page's data travels in a script; what a visitor reads is the rest.
+    const html = (await response.text()).replace(
+      /<script[\s\S]*?<\/script>/g,
+      '',
+    )
+    expect(html).toContain('Sober Spirituality Ceremony')
+    expect(html).not.toContain('Peyotism and has been')
+  })
+
+  test('works from the keyboard', async ({ page }) => {
+    await page.goto('/community')
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('tab', { name: 'Events and ceremonies' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      page.getByRole('tab', { name: 'Meetings and gatherings' }),
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/tab=gatherings/)
+  })
+})

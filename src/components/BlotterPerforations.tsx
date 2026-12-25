@@ -46,7 +46,7 @@ export function BlotterPerforations({
   rows,
   tabsPerCell = 4,
   perfColor = 'rgba(255, 250, 235, 0.5)',
-  seamColor = 'rgba(236, 226, 196, 0.9)',
+  seamColor = 'var(--perf-seam, rgba(236, 226, 196, 0.9))',
   seamWidth = 3,
   fine = true,
 }: BlotterPerforationsProps) {
