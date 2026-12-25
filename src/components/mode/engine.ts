@@ -24,7 +24,7 @@ export type ModeState = {
 const OFF: ModeState = { on: false, room: false, still: false, passed: false }
 const ROOT = 'org-mode'
 /** Seconds in which the quiet room's light comes up. */
-const ROOM_RISE = 6
+const ROOM_RISE = 9
 /** Someone who comes back after this long meets the plain page. */
 const LONG_AWAY = 30 * 60 * 1000
 /** The site's dark ground; the quiet room is always dark. */

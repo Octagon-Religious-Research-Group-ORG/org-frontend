@@ -2,7 +2,7 @@
  * The power-user mode and the quiet room. Everything here is under .org-mode-* or html.org-mode, so the plain
  * site is untouched while the mode is off. The engine sets on <html>:
  *   --org-mode-lit, --org-mode-fold   0 to 1
- *   --org-mode-hue                    degrees, one lightness for all, so that a drift never changes the brightness
+ *   --org-mode-hue                    degrees; the lightness stays, so that a drift never changes the brightness
  *   --org-mode-split                  px, how far the prism pulls the headings' edges apart
  */
 
@@ -34,11 +34,7 @@
     );
 }
 html.org-mode {
-  --org-mode-tone: 0.92;
   background: var(--ground, #0b0d12);
-}
-html.org-mode-paper {
-  --org-mode-tone: 0.38;
 }
 html.org-mode [data-org-mode-backdrop] {
   opacity: calc(1 - var(--org-mode-lit, 0)) !important;
@@ -62,11 +58,11 @@ html.org-mode [data-org-mode-ground] {
   background-color: transparent !important;
 }
 
-/* The prism in the headings: colour of one lightness, and edges that part by a few pixels. */
+/* The prism in the headings: another hue at the heading's own lightness, and edges that part by a few pixels. */
 html.org-mode main :is(h1, h2) {
   -webkit-text-fill-color: color-mix(
     in srgb,
-    oklch(var(--org-mode-tone) 0.09 var(--org-mode-hue, 90))
+    oklch(from currentColor l calc(c + 0.07) var(--org-mode-hue, 90))
       calc(var(--org-mode-fold, 0) * 100%),
     currentColor
   );
@@ -341,7 +337,7 @@ html.org-mode-in-room {
 }
 html.org-mode-in-room .org-mode-field {
   z-index: 90;
-  animation: org-mode-dusk 6s linear;
+  animation: org-mode-dusk 9s linear;
 }
 /* the page goes into the dark slowly: a light page would otherwise be put out like a lamp */
 @keyframes org-mode-dusk {

@@ -68,6 +68,7 @@ const shot = async (page) => (await page.screenshot({ type: 'png' })).toString('
   const page = await open('/community')
   await begin(page)
   await page.addStyleTag({ content: 'body > *:not(.org-mode-root), .org-mode-dock { visibility: hidden !important }' })
+  await page.waitForTimeout(900) // the menu's own transitions keep it in sight for a moment
   const paper = await page.evaluate(() => document.documentElement.classList.contains('org-mode-paper'))
   let beside = 0
   let behind = 0

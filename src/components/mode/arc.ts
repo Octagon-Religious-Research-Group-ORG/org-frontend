@@ -74,7 +74,7 @@ export function breathAt(seconds: number): number {
  * for ORG's dimmest text to keep its contrast; beside them it stays under 0.1, and a flash needs a change of
  * 0.1. The quiet room has no words, and is held by its slowness as well (check-mode-light.mjs).
  */
-export const CEILING = { words: 0.027, page: 0.09, room: 0.2 }
+export const CEILING = { words: 0.018, page: 0.09, room: 0.2 }
 
 /**
  * On a light page the field is ink on paper instead of light in the dark: here is the darkest a point of it may
