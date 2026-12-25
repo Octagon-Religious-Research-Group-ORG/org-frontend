@@ -97,6 +97,17 @@ test('there is one light and dark button, and it never lies over the words', asy
   }
 })
 
+test('the octagon and the Docket button stand side by side', async ({ page }) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/offerings')
+    const docket = await page.getByRole('button', { name: /^Open offering docket/ }).boundingBox()
+    const octagon = await page.locator('.org-mode-octagon').first().boundingBox()
+    expect(docket!.x).toBeGreaterThan(0)
+    expect(docket!.x + docket!.width).toBeLessThanOrEqual(octagon!.x)
+  }
+})
+
 test('on paper every line is there', async ({ page }) => {
   await page.goto('/legal')
   await page.waitForLoadState('networkidle')

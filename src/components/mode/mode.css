@@ -487,3 +487,8 @@ html.org-mode-in-room .org-mode-field {
     display: none;
   }
 }
+
+/* The offerings' Docket button stands in the same corner: it moves over, so that both can be pressed. */
+html:has(.org-mode-dock) button[aria-label^='Open offering docket'] {
+  right: 76px;
+}
