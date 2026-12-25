@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BlotterGround } from '#/components/blotter/BlotterGround'
 import { SiteNav } from '#/components/SiteNav'
 import { ApiError } from '#/lib/api'
 import { useOrgAuth } from '#/lib/auth'
@@ -81,7 +82,8 @@ function LoadedMemberPage({ slug, initial, missing = false }: MemberPageProps) {
   const showMissing = gone || (missing && !profile && !auth.isAuthenticated)
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
+    <div className="org-scheme min-h-screen overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
+      <BlotterGround turn={1} />
       <SiteNav />
       <main className="relative z-[1] mx-auto max-w-[1120px] px-[clamp(16px,4vw,40px)] pb-24 pt-[clamp(132px,16vh,176px)]">
         {showMissing ? (

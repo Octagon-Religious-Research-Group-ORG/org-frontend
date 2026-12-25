@@ -1,0 +1,370 @@
+/* The Community page's tabs. Every class starts with cm-, so nothing here reaches another page. */
+
+.cm-root {
+  /* The site's own tokens where it has them; the dark page's colours where it does not. */
+  --cm-ink: var(--ink, #f6efd9);
+  --cm-soft: var(--ink-soft, #d8ceb0);
+  --cm-mute: var(--ink-mute, #b8ad8d);
+  --cm-link: var(--ink-violet, #f1d78a);
+  --cm-focus: var(--ink-violet, #9dcf83);
+  --cm-rule: var(--rule, rgba(236, 226, 196, 0.16));
+  --cm-rule-strong: var(--rule-strong, rgba(236, 226, 196, 0.34));
+  --cm-slit: var(--slit, rgba(236, 226, 196, 0.42));
+  --cm-surface: var(--tab, rgba(236, 226, 196, 0.045));
+  --cm-paper: var(--paper, #0b0d12);
+  --cm-accent: var(--accent, var(--ink-violet));
+
+  margin-top: 3rem;
+}
+
+.cm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 2px dotted var(--cm-slit);
+  padding-bottom: 1rem;
+}
+
+.cm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--cm-rule-strong);
+  color: var(--cm-soft);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  transition:
+    color 160ms,
+    border-color 160ms,
+    background-color 160ms;
+}
+
+.cm-tab:hover {
+  border-color: var(--cm-accent);
+  color: var(--cm-ink);
+}
+
+.cm-tab[aria-selected='true'] {
+  border-color: var(--cm-accent);
+  background: color-mix(in srgb, var(--cm-accent) 22%, var(--cm-paper));
+  color: var(--cm-ink);
+}
+
+.cm-count {
+  border-radius: 999px;
+  background: #d4a24a;
+  color: #15120a;
+  padding: 0.05rem 0.5rem;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.cm-panel > .cm-events {
+  padding: 2rem 0;
+}
+
+/* The page's own text keeps its frame, without the wide gap it needs under a title */
+.cm-panel > article:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* Events and ceremonies */
+
+.cm-title {
+  margin: 0;
+  color: var(--cm-ink);
+  font-family: var(--font-display);
+  font-size: clamp(34px, 6vw, 60px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.cm-subtitle {
+  margin: 0.75rem 0 0;
+  color: var(--cm-soft);
+  font-size: 17px;
+}
+
+/* Each kind's three inks: its own, and two neighbours for the petals */
+.cm-hue-vapor {
+  --hue: #c99bdd;
+  --hue-b: #8da8dc;
+  --hue-c: #e2bd65;
+}
+.cm-hue-beneath {
+  --hue: #e0a07a;
+  --hue-b: #e2bd65;
+  --hue-c: #c99bdd;
+}
+.cm-hue-stillness {
+  --hue: #8cc9bb;
+  --hue-b: #9dcf83;
+  --hue-c: #8da8dc;
+}
+.cm-hue-circle {
+  --hue: #e2bd65;
+  --hue-b: #e0a07a;
+  --hue-c: #8cc9bb;
+}
+.cm-hue-fire {
+  --hue: #ee9a72;
+  --hue-b: #e2bd65;
+  --hue-c: #c99bdd;
+}
+.cm-hue-octagon {
+  --hue: #9dcf83;
+  --hue-b: #8cc9bb;
+  --hue-c: #e2bd65;
+}
+
+/* A sheet of blotter: the squares touch, and the dotted lines are where they would part */
+.cm-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-top: 1.75rem;
+  border: 2px dotted var(--cm-slit);
+}
+
+.cm-kind {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1rem 1.25rem;
+  outline: 2px dotted var(--cm-rule-strong);
+  outline-offset: -1px;
+  background: radial-gradient(
+    circle at 50% 38%,
+    color-mix(in srgb, var(--hue) 16%, transparent),
+    transparent 68%
+  );
+  color: var(--cm-soft);
+  font-size: 16px;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    color 200ms,
+    background-color 200ms;
+}
+
+.cm-kind:hover {
+  color: var(--cm-ink);
+}
+
+.cm-kind:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--cm-focus);
+  outline-offset: -4px;
+}
+
+.cm-kind[aria-selected='true'] {
+  background-color: color-mix(in srgb, var(--hue) 20%, var(--cm-paper));
+  box-shadow: inset 0 -4px 0 var(--hue);
+  color: var(--cm-ink);
+}
+
+.cm-rosette {
+  width: min(148px, 60%);
+  aspect-ratio: 1;
+}
+
+.cm-petals-far path {
+  fill: color-mix(in srgb, var(--hue-c) 26%, transparent);
+  stroke: var(--hue-c);
+  stroke-width: 0.8;
+}
+
+.cm-petals-near path {
+  fill: color-mix(in srgb, var(--hue-b) 26%, transparent);
+  stroke: var(--hue);
+  stroke-width: 1;
+}
+
+.cm-petals-far,
+.cm-petals-near {
+  opacity: 0.6;
+  transition: opacity 300ms;
+}
+
+.cm-kind:hover :is(.cm-petals-far, .cm-petals-near),
+.cm-kind[aria-selected='true'] :is(.cm-petals-far, .cm-petals-near) {
+  opacity: 1;
+}
+
+.cm-heart {
+  fill: var(--cm-paper);
+  stroke: var(--hue);
+  stroke-width: 1;
+}
+
+.cm-mark {
+  fill: none;
+  stroke: var(--cm-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.cm-cards {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.cm-card {
+  margin: 0;
+  border: 1px solid var(--cm-rule);
+  border-top: 3px solid var(--hue, var(--cm-accent));
+  background: var(--cm-surface);
+  padding: 1.4rem 1.5rem 1.5rem;
+}
+
+.cm-card h3,
+.cm-calendar h3 {
+  margin: 0;
+  color: var(--cm-ink);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.cm-card-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 1.1rem;
+}
+
+.cm-said h4 {
+  margin: 0 0 0.35rem;
+  color: var(--cm-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cm-said p {
+  margin: 0 0 0.5rem;
+  color: var(--cm-soft);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cm-said .cm-empty,
+.cm-card.cm-empty {
+  color: var(--cm-mute);
+  font-style: italic;
+}
+
+.cm-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 1rem;
+  border: 1px solid var(--cm-link);
+  padding: 0.5rem 1.1rem;
+  color: var(--cm-link);
+  font-size: 15px;
+  text-decoration: none;
+  transition:
+    color 160ms,
+    background-color 160ms;
+}
+
+.cm-button:hover {
+  background: var(--cm-link);
+  color: var(--cm-paper);
+}
+
+.cm-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 2rem;
+  border: 2px dotted var(--cm-slit);
+  padding: 1.4rem 1.5rem 1.5rem;
+}
+
+.cm-calendar > div {
+  flex: 1 1 420px;
+}
+
+.cm-calendar ul {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-calendar li {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  border-top: 1px solid var(--cm-rule);
+  padding: 0.6rem 0;
+}
+
+.cm-calendar time {
+  color: var(--cm-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-calendar li a,
+.cm-note a {
+  color: var(--cm-link);
+  text-decoration: underline;
+  text-decoration-color: var(--cm-rule-strong);
+  text-underline-offset: 4px;
+}
+
+.cm-calendar li a:hover,
+.cm-note a:hover {
+  text-decoration-color: currentColor;
+}
+
+.cm-note {
+  margin: 1rem 0 0;
+  color: var(--cm-mute);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  .cm-calendar li {
+    grid-template-columns: 1fr;
+  }
+
+  /* Side by side they would be too narrow: each square lies down instead */
+  .cm-kinds {
+    grid-template-columns: 1fr;
+  }
+
+  .cm-kind {
+    flex-direction: row;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
+
+  .cm-rosette {
+    width: 76px;
+    flex: none;
+  }
+}
+
+.cm-said a {
+  color: var(--cm-link);
+  text-decoration: underline;
+  text-decoration-color: var(--cm-rule-strong);
+  text-underline-offset: 4px;
+}
+
+.cm-root :is(.cm-tab, .cm-button, a):focus-visible {
+  outline-color: var(--cm-focus);
+}
