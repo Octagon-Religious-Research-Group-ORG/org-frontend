@@ -84,6 +84,7 @@ html {
 }
 
 .sheet-page {
+  --accent: var(--ink-violet);
   background: var(--ground);
   color: var(--ink);
 }

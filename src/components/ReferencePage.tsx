@@ -21,7 +21,10 @@ const TURNS: Record<string, number> = {
   donations: 7,
 }
 
-function renderLinkedText(text: string, highlightTerm?: string): ReactNode {
+export function renderLinkedText(
+  text: string,
+  highlightTerm?: string,
+): ReactNode {
   // Support markdown-style links [display text](https://url) for bold/underlined phrases from source docs
   const mdLinkRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g
   const nodes: ReactNode[] = []
@@ -154,10 +157,13 @@ function matches(section: SheetSection, searchTerm?: string) {
 export function ReferencePage({
   page,
   notice,
+  wrapContent = (body) => body,
 }: {
   page: ReferencePageContent
   /** Optional: something said once at the top of the page, above its title (the Community page's calendar door). */
   notice?: ReactNode
+  /** Optional: what stands in the body's place, given the body (the Community page's tabs). */
+  wrapContent?: (body: ReactNode) => ReactNode
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -220,73 +226,77 @@ export function ReferencePage({
           </div>
         )}
 
-        {sheet.ids.length > 0 ? (
-          <div className="mt-8">
-            <ReadAllButton control={sheet} />
-          </div>
-        ) : null}
+        {wrapContent(
+          <>
+            {sheet.ids.length > 0 ? (
+              <div className="mt-8">
+                <ReadAllButton control={sheet} />
+              </div>
+            ) : null}
 
-        <article
-          className="sheet mt-6"
-          data-read-all={sheet.readAll ? '' : undefined}
-        >
-          {sections.map((section, index) => {
-            const wide = index === 0 && section.blocks[0].kind === 'lead'
-            const full = section.blocks.map((block) => (
-              <ReferenceLine
-                key={block.id}
-                block={block}
-                searchTerm={searchTerm}
-              />
-            ))
-            return section.whole ? (
-              <PlainTab
-                key={section.id}
-                id={section.id}
-                marker={section.marker}
-                wide={wide}
-                short={
-                  section.blocks.length === 1 && section.title.length <= 60
-                }
-              >
-                <div className="tab-text">
-                  {section.blocks.map((block, line) => (
-                    <ReferenceLine
-                      key={block.id}
-                      // The number is already in the octagon.
-                      block={
-                        line === 0 && block.kind === 'outline'
-                          ? { ...block, kind: 'heading' }
-                          : block
-                      }
-                      searchTerm={searchTerm}
-                    />
-                  ))}
-                </div>
-              </PlainTab>
-            ) : (
-              <SheetTab
-                key={section.id}
-                id={section.id}
-                marker={section.marker}
-                title={section.title}
-                lead={section.lead}
-                pageTitle={page.title}
-                numbered
-                more={
-                  section.blocks.length > 1
-                    ? `Read all ${section.blocks.length} lines`
-                    : 'Read it in full'
-                }
-                matched={matches(section, searchTerm)}
-                wide={wide}
-                control={sheet}
-              >
-                {full}
-              </SheetTab>
-            )
-          })}
-        </article>
+            <article
+              className="sheet mt-6"
+              data-read-all={sheet.readAll ? '' : undefined}
+            >
+              {sections.map((section, index) => {
+                const wide = index === 0 && section.blocks[0].kind === 'lead'
+                const full = section.blocks.map((block) => (
+                  <ReferenceLine
+                    key={block.id}
+                    block={block}
+                    searchTerm={searchTerm}
+                  />
+                ))
+                return section.whole ? (
+                  <PlainTab
+                    key={section.id}
+                    id={section.id}
+                    marker={section.marker}
+                    wide={wide}
+                    short={
+                      section.blocks.length === 1 && section.title.length <= 60
+                    }
+                  >
+                    <div className="tab-text">
+                      {section.blocks.map((block, line) => (
+                        <ReferenceLine
+                          key={block.id}
+                          // The number is already in the octagon.
+                          block={
+                            line === 0 && block.kind === 'outline'
+                              ? { ...block, kind: 'heading' }
+                              : block
+                          }
+                          searchTerm={searchTerm}
+                        />
+                      ))}
+                    </div>
+                  </PlainTab>
+                ) : (
+                  <SheetTab
+                    key={section.id}
+                    id={section.id}
+                    marker={section.marker}
+                    title={section.title}
+                    lead={section.lead}
+                    pageTitle={page.title}
+                    numbered
+                    more={
+                      section.blocks.length > 1
+                        ? `Read all ${section.blocks.length} lines`
+                        : 'Read it in full'
+                    }
+                    matched={matches(section, searchTerm)}
+                    wide={wide}
+                    control={sheet}
+                  >
+                    {full}
+                  </SheetTab>
+                )
+              })}
+            </article>
+          </>,
+        )}
       </main>
     </div>
   )
