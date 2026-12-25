@@ -67,8 +67,10 @@ html.org-mode main :is(h1, h2) {
     currentColor
   );
   text-shadow:
-    calc(var(--org-mode-split, 0) * 1px) 0 rgb(79 201 234 / 0.45),
-    calc(var(--org-mode-split, 0) * -1px) 0 rgb(240 91 224 / 0.45);
+    clamp(-0.05em, calc(var(--org-mode-split, 0) * 1px), 0.05em) 0
+      rgb(79 201 234 / 0.45),
+    clamp(-0.05em, calc(var(--org-mode-split, 0) * -1px), 0.05em) 0
+      rgb(240 91 224 / 0.45);
 }
 /* Each tile of a sheet gives off the tone of a sector, eight in a round. */
 html.org-mode main .group {
@@ -185,14 +187,27 @@ html.org-mode main .group:nth-child(8n + 7) {
 }
 .org-mode-said {
   margin: 0;
+}
+.org-mode-said span {
+  display: block;
   padding: 8px 12px;
   max-width: 44ch;
   background: rgb(11 13 18 / 0.92);
   font-size: 17px;
   line-height: 1.3;
+  animation: org-mode-said 12s linear forwards;
 }
 .org-mode-said:empty {
   display: none;
+}
+@keyframes org-mode-said {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @media (max-width: 640px) {
   .org-mode-bar {
@@ -337,12 +352,33 @@ html.org-mode-in-room {
 }
 html.org-mode-in-room .org-mode-field {
   z-index: 90;
-  animation: org-mode-dusk 9s linear;
 }
-/* the page goes into the dark slowly: a light page would otherwise be put out like a lamp */
+.org-mode-dusk {
+  animation: org-mode-dusk 12s linear;
+}
+/* The page goes into the dark slowly, by the same light every second: a light page would otherwise be put out
+   like a lamp. The curve is the screen's own (1 / 2.2). */
 @keyframes org-mode-dusk {
-  from {
+  0% {
     opacity: 0;
+  }
+  25% {
+    opacity: 0.123;
+  }
+  50% {
+    opacity: 0.27;
+  }
+  75% {
+    opacity: 0.468;
+  }
+  90% {
+    opacity: 0.649;
+  }
+  97% {
+    opacity: 0.797;
+  }
+  100% {
+    opacity: 1;
   }
 }
 .org-mode-dawn {
@@ -351,10 +387,28 @@ html.org-mode-in-room .org-mode-field {
   z-index: 92;
   background: #0b0d12;
   pointer-events: none;
-  animation: org-mode-dawn 1.4s linear forwards;
+  animation: org-mode-dawn 4s linear forwards;
 }
 @keyframes org-mode-dawn {
-  to {
+  0% {
+    opacity: 1;
+  }
+  3% {
+    opacity: 0.797;
+  }
+  10% {
+    opacity: 0.649;
+  }
+  25% {
+    opacity: 0.468;
+  }
+  50% {
+    opacity: 0.27;
+  }
+  75% {
+    opacity: 0.123;
+  }
+  100% {
     opacity: 0;
   }
 }
@@ -392,10 +446,13 @@ html.org-mode-in-room .org-mode-field {
   background: rgb(11 13 18 / 0.8);
   font-size: 18px;
   text-align: center;
-  animation: org-mode-hint 9s linear forwards;
+  animation: org-mode-hint 12s linear forwards;
 }
 @keyframes org-mode-hint {
-  0%,
+  0% {
+    opacity: 0;
+  }
+  20%,
   75% {
     opacity: 1;
   }
@@ -419,8 +476,9 @@ html.org-mode-in-room .org-mode-field {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* the site's own rule would end the hint's nine seconds at once: here it stays, and does not move */
-  .org-mode-hint {
+  /* the site's own rule would end the hint's twelve seconds at once: here it stays, and does not move */
+  .org-mode-hint,
+  .org-mode-said span {
     animation: none !important;
   }
 }
