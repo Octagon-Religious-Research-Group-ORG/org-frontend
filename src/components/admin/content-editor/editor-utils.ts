@@ -38,3 +38,23 @@ export function toRoman(value: number) {
   }
   return roman
 }
+
+/** A readable address for a new sub-tab, from the name it is given: “Fire Circle” becomes fire-circle. */
+export function tabAddress(name: string, used: ReadonlyArray<string>) {
+  const words = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/, '')
+  // The router reads a bare number, or the words true, false and null, as something other than text.
+  const base = /^(?:\d.*|true|false|null|)$/.test(words)
+    ? `kind-${words}`.replace(/-$/, '')
+    : words
+  let address = base
+  for (let next = 2; used.includes(address); next += 1) {
+    address = `${base}-${next}`
+  }
+  return address
+}

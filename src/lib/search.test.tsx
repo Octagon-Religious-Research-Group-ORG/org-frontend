@@ -252,3 +252,30 @@ describe('withHighlight', () => {
     expect(parts.filter((part) => typeof part === 'string')).toContain('Use ')
   })
 })
+
+describe('search over Events and ceremonies', () => {
+  const events = () => {
+    const page = getDefaultWebsiteContent('events')
+    if (page.kind !== 'events') throw new Error('Expected events')
+    return page
+  }
+
+  it('finds the tab by its title and by the words in it', () => {
+    expect(search('ceremonies', [events()])[0]).toMatchObject({
+      pageId: 'events',
+      href: '/community',
+      snippet: 'Events and ceremonies',
+    })
+    expect(search('when2meet', [events()])[0].snippet).toContain('when2meet')
+    expect(search('heliotrope', [events()])).toEqual([])
+  })
+
+  it('never finds what an administrator hid', () => {
+    const page = events()
+    page.kinds[0].entries[0].title = 'Heliotrope evening'
+    page.kinds[0].entries[0].hidden = true
+    page.kinds[2].label = 'Heliotrope kind'
+    page.kinds[2].hidden = true
+    expect(search('heliotrope', [page])).toEqual([])
+  })
+})
