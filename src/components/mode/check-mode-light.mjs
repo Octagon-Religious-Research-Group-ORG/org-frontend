@@ -168,15 +168,15 @@ const judge = (where, { most, large, rate }) =>
   }
   await jump(page, 160)
   await page.waitForTimeout(300)
-  // the cut into the room puts the page away once; from there on it is only the field
+  // from a moment after the press: the pressed button's own card or bar goes at once, as any window does
   await room(page)
-  await page.waitForTimeout(700)
-  judge('quiet room coming up, at the height', await film(page, 8))
+  await page.waitForTimeout(300)
+  judge('quiet room coming up, at the height', await film(page, 13))
   judge('quiet room at the height', await film(page, 12))
   await page.keyboard.press('Escape')
   await room(await page.getByRole('button', { name: OFFER }).click().then(() => page))
-  await page.waitForTimeout(700)
-  judge('quiet room by itself, coming up', await film(page, 8))
+  await page.waitForTimeout(300)
+  judge('quiet room by itself, coming up', await film(page, 13))
   judge('quiet room by itself', await film(page, 8))
   await page.close()
 }
