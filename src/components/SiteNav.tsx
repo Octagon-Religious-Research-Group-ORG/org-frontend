@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { X, Search, UserPlus } from 'lucide-react'
 import { BlotterPerforations } from '#/components/BlotterPerforations'
+import { SchemeSwitch } from '#/components/blotter/SchemeSwitch'
 import { GRID_ORDER } from '#/lib/sections'
 import aboutImg from '#/assets/about.webp'
 import beliefsImg from '#/assets/beliefs.webp'
@@ -141,7 +142,7 @@ export function SiteNav() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-50 bg-[var(--nav)] backdrop-blur-md">
-        <div className="mx-auto hidden max-w-[1180px] px-[clamp(14px,3vw,32px)] py-4 md:block relative">
+        <div className="mx-auto hidden max-w-[1180px] px-[clamp(14px,3vw,32px)] py-4 md:block md:max-[1251px]:pr-[76px] relative">
           <nav aria-label="Primary" className="relative grid grid-cols-9 gap-0">
             {/* Blotter-sheet perforations, same as the home page sheet. */}
             <BlotterPerforations cols={9} rows={1} tabsPerCell={3} seamWidth={2} />
@@ -160,6 +161,10 @@ export function SiteNav() {
           </nav>
         </div>
 
+        <div className="hidden md:block">
+          <SchemeSwitch inNav />
+        </div>
+
         <div className="flex h-16 items-center justify-between px-4 md:hidden">
           <Link
             to="/"
@@ -169,23 +174,26 @@ export function SiteNav() {
             ORG
           </Link>
 
-          <button
-            type="button"
-            aria-label={open ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-            className="grid h-10 w-10 place-items-center bg-[var(--paper)] text-[var(--ink)]"
-          >
-            {open ? (
-              <X size={18} />
-            ) : (
-              <span
-                aria-hidden
-                className="h-full w-full bg-cover bg-center animate-[v2-rotate_28s_linear_infinite]"
-                style={{ backgroundImage: `url(${homeRainbowImg})` }}
-              />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <SchemeSwitch inNav />
+            <button
+              type="button"
+              aria-label={open ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+              className="grid h-10 w-10 place-items-center bg-[var(--paper)] text-[var(--ink)]"
+            >
+              {open ? (
+                <X size={18} />
+              ) : (
+                <span
+                  aria-hidden
+                  className="h-full w-full bg-cover bg-center animate-[v2-rotate_28s_linear_infinite]"
+                  style={{ backgroundImage: `url(${homeRainbowImg})` }}
+                />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 

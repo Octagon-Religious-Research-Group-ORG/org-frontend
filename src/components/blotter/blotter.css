@@ -639,6 +639,33 @@ html {
   }
 }
 
+.scheme-switch-nav {
+  position: static;
+}
+
+@media (min-width: 768px) {
+  .scheme-switch-nav {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    translate: 0 -50%;
+  }
+}
+
+@media (max-width: 1399.98px) {
+  :root:has(.scheme-switch-nav) .scheme-switch:not(.scheme-switch-nav) {
+    display: none;
+  }
+}
+
+@media (min-width: 1400px) {
+  .scheme-switch-nav {
+    display: none;
+  }
+}
+
 .scheme-switch:hover {
   border-color: var(--ink-violet);
   color: var(--ink-violet);
