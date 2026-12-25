@@ -354,7 +354,7 @@ html.org-mode-in-room .org-mode-field {
   z-index: 90;
 }
 .org-mode-dusk {
-  animation: org-mode-dusk 12s linear;
+  animation: org-mode-dusk 14s linear;
 }
 /* The page goes into the dark slowly, by the same light every second: a light page would otherwise be put out
    like a lamp. The curve is the screen's own (1 / 2.2). */
@@ -448,6 +448,35 @@ html.org-mode-in-room .org-mode-field {
   text-align: center;
   animation: org-mode-hint 12s linear forwards;
 }
+/* Over a light page the line is on light paper too, and goes into the dark together with the page. */
+html.org-mode-paper .org-mode-hint {
+  background: #f8f5fd;
+  color: #221d33;
+  animation: org-mode-hint-paper 14s linear forwards;
+}
+@keyframes org-mode-hint-paper {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.877;
+  }
+  50% {
+    opacity: 0.73;
+  }
+  75% {
+    opacity: 0.532;
+  }
+  90% {
+    opacity: 0.351;
+  }
+  97% {
+    opacity: 0.203;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes org-mode-hint {
   0% {
     opacity: 0;
@@ -478,6 +507,7 @@ html.org-mode-in-room .org-mode-field {
 @media (prefers-reduced-motion: reduce) {
   /* the site's own rule would end the hint's twelve seconds at once: here it stays, and does not move */
   .org-mode-hint,
+  html.org-mode-paper .org-mode-hint,
   .org-mode-said span {
     animation: none !important;
   }

@@ -1,6 +1,7 @@
 // Measures the power-user mode and the quiet room in a real browser. Serve a build first, then:
 //   npm run build && npm run preview:test
 //   node src/components/mode/check-mode-light.mjs            about five minutes
+//   node src/components/mode/check-mode-light.mjs --room     only the quiet room and the ways out, one minute
 //   node src/components/mode/check-mode-light.mjs --real     also lives through the shortest arc once
 // CHROMIUM=/path/to/the/browser if Playwright's own is not installed. Exit 1 if anything is over its limit.
 //
@@ -19,6 +20,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ['--use-angle=metal', '--enable-gpu'],
 })
+const short = process.argv.includes('--room')
 let bad = 0
 const say = (ok, what) => {
   if (!ok) bad++
@@ -64,7 +66,7 @@ await reader.evaluate(() => {
 const shot = async (page) => (await page.screenshot({ type: 'png' })).toString('base64')
 
 /* ---------- the field alone ---------- */
-{
+if (!short) {
   const page = await open('/community')
   await begin(page)
   await page.addStyleTag({ content: 'body > *:not(.org-mode-root), .org-mode-dock { visibility: hidden !important }' })
@@ -161,7 +163,7 @@ const judge = (where, { most, large, rate }) =>
 {
   const page = await open('/community')
   await begin(page)
-  for (const s of [0, 60, 100, 130, 160, 185, 215, 245, 285]) {
+  for (const s of short ? [] : [0, 60, 100, 130, 160, 185, 215, 245, 285]) {
     await jump(page, s)
     await page.waitForTimeout(300)
     judge(`community at ${s} s`, await film(page, 4))
@@ -171,12 +173,12 @@ const judge = (where, { most, large, rate }) =>
   // from a moment after the press: the pressed button's own card or bar goes at once, as any window does
   await room(page)
   await page.waitForTimeout(300)
-  judge('quiet room coming up, at the height', await film(page, 13))
+  judge('quiet room coming up, at the height', await film(page, 15))
   judge('quiet room at the height', await film(page, 12))
   await page.keyboard.press('Escape')
   await room(await page.getByRole('button', { name: OFFER }).click().then(() => page))
   await page.waitForTimeout(300)
-  judge('quiet room by itself, coming up', await film(page, 13))
+  judge('quiet room by itself, coming up', await film(page, 15))
   judge('quiet room by itself', await film(page, 8))
   await page.close()
 }
@@ -238,7 +240,7 @@ async function legible(page) {
     })
   }, [list, png])
 }
-for (const path of PAGES) {
+for (const path of short ? [] : PAGES) {
   const page = await open(path)
   let count = 0
   const low = []
