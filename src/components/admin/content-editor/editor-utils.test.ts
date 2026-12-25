@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { moveItem, newEditorId, toRoman } from './editor-utils'
+import { moveItem, newEditorId, tabAddress, toRoman } from './editor-utils'
 
 describe('content editor utilities', () => {
   it('creates normalized IDs from the supplied prefix', () => {
@@ -36,5 +36,16 @@ describe('content editor utilities', () => {
     [38, 'XXXVIII'],
   ])('converts %i to Roman numerals', (value, expected) => {
     expect(toRoman(value)).toBe(expected)
+  })
+
+  it.each([
+    ['Fire Circle', [], 'fire-circle'],
+    ['Fire Circle', ['fire-circle', 'fire-circle-2'], 'fire-circle-3'],
+    ['  Café & Prayer! ', [], 'cafe-prayer'],
+    ['2027', [], 'kind-2027'],
+    ['True', [], 'kind-true'],
+    ['祈り', [], 'kind'],
+  ])('gives “%s” an address (used: %j)', (name, used, expected) => {
+    expect(tabAddress(name, used)).toBe(expected)
   })
 })

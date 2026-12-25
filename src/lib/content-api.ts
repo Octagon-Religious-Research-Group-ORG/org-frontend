@@ -6,6 +6,7 @@ import {
 import type {
   AboutPageContent,
   AdminWebsitePage,
+  EventsPageContent,
   PublishedWebsitePage,
   ReferencePageContent,
   WebsitePageContent,
@@ -14,7 +15,9 @@ import type {
 
 type ContentFor<T extends WebsitePageId> = T extends 'about'
   ? AboutPageContent
-  : ReferencePageContent
+  : T extends 'events'
+    ? EventsPageContent
+    : ReferencePageContent
 
 type PublishedFor<T extends WebsitePageId> = Omit<
   PublishedWebsitePage,

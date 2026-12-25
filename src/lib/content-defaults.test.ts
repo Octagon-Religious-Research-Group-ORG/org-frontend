@@ -5,8 +5,8 @@ import {
 } from './content-defaults'
 
 describe('default website content', () => {
-  it('contains all eight managed pages with stable row IDs', () => {
-    expect(Object.keys(DEFAULT_WEBSITE_PAGES)).toHaveLength(8)
+  it('contains all nine managed pages with stable row IDs', () => {
+    expect(Object.keys(DEFAULT_WEBSITE_PAGES)).toHaveLength(9)
     const community = DEFAULT_WEBSITE_PAGES.community
     expect(community.kind).toBe('reference')
     if (community.kind !== 'reference') throw new Error('Expected reference')

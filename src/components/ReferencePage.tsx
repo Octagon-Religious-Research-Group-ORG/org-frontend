@@ -15,7 +15,10 @@ const ACCENTS: Record<string, string> = {
   donations: '#9dcf83',
 }
 
-function renderLinkedText(text: string, highlightTerm?: string): ReactNode {
+export function renderLinkedText(
+  text: string,
+  highlightTerm?: string,
+): ReactNode {
   // Support markdown-style links [display text](https://url) for bold/underlined phrases from source docs
   const mdLinkRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g
   const nodes: ReactNode[] = []
@@ -152,10 +155,13 @@ function ReferenceLine({
 export function ReferencePage({
   page,
   notice,
+  wrapContent = (body) => body,
 }: {
   page: ReferencePageContent
   /** Optional: something said once at the top of the page, above its title (the Community page's calendar door). */
   notice?: ReactNode
+  /** Optional: what stands in the body's place, given the body (the Community page's tabs). */
+  wrapContent?: (body: ReactNode) => ReactNode
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -231,17 +237,19 @@ export function ReferencePage({
           </div>
         </section>
 
-        <article className="mt-12 border-y border-[rgba(236,226,196,0.12)] py-8">
-          <div className="mx-auto flex max-w-[860px] flex-col gap-1">
-            {page.blocks.map((block) => (
-              <ReferenceLine
-                key={block.id}
-                block={block}
-                searchTerm={searchTerm}
-              />
-            ))}
-          </div>
-        </article>
+        {wrapContent(
+          <article className="mt-12 border-y border-[rgba(236,226,196,0.12)] py-8">
+            <div className="mx-auto flex max-w-[860px] flex-col gap-1">
+              {page.blocks.map((block) => (
+                <ReferenceLine
+                  key={block.id}
+                  block={block}
+                  searchTerm={searchTerm}
+                />
+              ))}
+            </div>
+          </article>,
+        )}
       </main>
     </div>
   )
