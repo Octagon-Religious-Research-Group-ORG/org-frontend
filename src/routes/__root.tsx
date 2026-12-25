@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-mono/400.css'
 
 import appCss from '../styles.css?url'
 import { SearchOverlay } from '#/components/SearchOverlay'
+import { PowerMode } from '#/components/mode/PowerMode'
 import { MemberProfileSync } from '#/components/shop/MemberProfileSync'
 import { OrgAuthProvider } from '#/lib/auth'
 import { CartProvider } from '#/lib/cart'
@@ -64,6 +65,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <SearchOverlay />
           </CartProvider>
         </OrgAuthProvider>
+        <PowerMode />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
