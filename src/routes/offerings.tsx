@@ -6,8 +6,14 @@ import {
   useRouterState,
 } from '@tanstack/react-router'
 import { ArrowUpRight, PackageOpen } from 'lucide-react'
-import { apiRequest, money } from '#/lib/api'
-import type { DonationConfig, Product } from '#/lib/api'
+import { apiRequest, isIllustration, money, offeringImage } from '#/lib/api'
+import type { DonationConfig, OfferingCategory, Product } from '#/lib/api'
+import { groupOfferings } from '#/lib/catalog'
+import {
+  CategoryTabs,
+  OFFERINGS_PANEL_ID,
+  tabId,
+} from '#/components/shop/CategoryTabs'
 import { ShopShell } from '#/components/shop/ShopShell'
 import { ProductDialog } from '#/components/shop/ProductDialog'
 import { CartDocket } from '#/components/shop/CartDocket'
@@ -27,12 +33,8 @@ export const Route = createFileRoute('/offerings')({
   component: OfferingsPage,
 })
 
-const CATEGORIES = [
-  ['all', 'All offerings'],
-  ['vaporizer-accessories', 'Vaporizer accessories'],
-  ['3d-printed-parts', '3D-printed parts'],
-  ['laboratory-tools', 'Laboratory tools'],
-] as const
+/** Not a category's address: those never hold an underscore. */
+const ALL = '_all'
 
 function OfferingsPage() {
   const isCheckout = useRouterState({
@@ -44,8 +46,8 @@ function OfferingsPage() {
 function OfferingsCatalog() {
   const [products, setProducts] = useState<Product[]>([])
   const [donations, setDonations] = useState<DonationConfig | null>(null)
-  const [category, setCategory] =
-    useState<(typeof CATEGORIES)[number][0]>('all')
+  const [categories, setCategories] = useState<OfferingCategory[]>([])
+  const [category, setCategory] = useState(ALL)
   const [selected, setSelected] = useState<Product | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -55,8 +57,11 @@ function OfferingsCatalog() {
     Promise.all([
       apiRequest<Product[]>('/products'),
       apiRequest<DonationConfig>('/donation-config'),
+      // Only names and order: without them the tabs are named by address.
+      apiRequest<OfferingCategory[]>('/offering-categories').catch(() => []),
     ])
-      .then(([nextProducts, nextDonations]) => {
+      .then(([nextProducts, nextDonations, nextCategories]) => {
+        setCategories(nextCategories)
         setProducts(nextProducts)
         setDonations(nextDonations)
       })
@@ -70,13 +75,19 @@ function OfferingsCatalog() {
       .finally(() => setLoading(false))
   }, [])
 
-  const visible = useMemo(
+  // An empty category has no tab.
+  const groups = useMemo(
     () =>
-      category === 'all'
-        ? products
-        : products.filter((product) => product.category === category),
-    [category, products],
+      groupOfferings(products, categories).filter(
+        (group) => group.offerings.length > 0,
+      ),
+    [products, categories],
   )
+  const visible = groups.flatMap((group) =>
+    category === ALL || category === group.slug ? group.offerings : [],
+  )
+  const nameOf = (slug: string) =>
+    groups.find((group) => group.slug === slug)?.name ?? ''
 
   return (
     <ShopShell>
@@ -116,29 +127,22 @@ function OfferingsCatalog() {
                 Select an offering
               </h2>
             </div>
-            <div className="flex flex-wrap gap-2" aria-label="Filter offerings">
-              {CATEGORIES.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setCategory(value)}
-                  aria-pressed={category === value}
-                  className={`border px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] ${
-                    category === value
-                      ? 'border-[#9dcf83] bg-[#9dcf83] text-[#0b0d12]'
-                      : 'border-[#ece2c4]/20 text-[#b8ad8d] hover:border-[#9dcf83]/70'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            {groups.length > 0 ? (
+              <CategoryTabs
+                tabs={[{ slug: ALL, name: 'All offerings' }, ...groups]}
+                selected={category}
+                onSelect={setCategory}
+              />
+            ) : null}
           </div>
 
           {error ? (
-            <div className="mt-8 border border-[#c98b63]/50 bg-[#c98b63]/10 p-5 text-[#e7c3a9]">
-              {error} Confirm that org-backend is running and its CORS origin
-              matches this site.
+            <div
+              role="alert"
+              className="mt-8 border border-[#c98b63]/50 bg-[#c98b63]/10 p-5 text-[#e7c3a9]"
+            >
+              The offerings did not load. Please try again in a minute. ({error}
+              )
             </div>
           ) : null}
 
@@ -148,7 +152,12 @@ function OfferingsCatalog() {
             </div>
           ) : null}
 
-          <div className="mt-8 grid gap-px bg-[#ece2c4]/14 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            id={OFFERINGS_PANEL_ID}
+            role="tabpanel"
+            aria-labelledby={tabId(category)}
+            className="mt-8 grid gap-px bg-[#ece2c4]/14 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {visible.map((product, index) => {
               const donationValues = product.variants
                 .map((variant) => variant.suggestedDonationCents)
@@ -165,7 +174,7 @@ function OfferingsCatalog() {
                 >
                   <div className="relative aspect-square overflow-hidden">
                     <img
-                      src={product.imageUrl}
+                      src={offeringImage(product.imageUrl)}
                       alt={product.imageAlt}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.025] group-hover:opacity-85"
                     />
@@ -173,14 +182,16 @@ function OfferingsCatalog() {
                       <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#9dcf83]">
                         ORG-{String(index + 1).padStart(3, '0')}
                       </span>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#b8ad8d]">
-                        Illustrative render
-                      </span>
+                      {isIllustration(product.imageUrl) ? (
+                        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#b8ad8d]">
+                          Illustrative render
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                   <div className="min-h-44 p-5">
                     <div className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#9f9676]">
-                      {product.category.replaceAll('-', ' ')}
+                      {nameOf(product.category)}
                     </div>
                     <h3 className="font-display mt-2 text-2xl uppercase tracking-[0.04em] text-[#f3ead0] group-hover:text-[#9dcf83]">
                       {product.name}
@@ -263,7 +274,11 @@ function OfferingsCatalog() {
         </section>
       </main>
 
-      <ProductDialog product={selected} onClose={() => setSelected(null)} />
+      <ProductDialog
+        product={selected}
+        categoryName={selected ? nameOf(selected.category) : ''}
+        onClose={() => setSelected(null)}
+      />
       <CartDocket />
     </ShopShell>
   )

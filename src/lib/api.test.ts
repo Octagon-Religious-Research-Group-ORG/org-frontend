@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest, humanStatus, money } from './api'
+import {
+  API_BASE_URL,
+  ApiError,
+  apiRequest,
+  humanStatus,
+  isIllustration,
+  money,
+  offeringImage,
+} from './api'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -9,6 +17,15 @@ afterEach(() => {
 describe('shop API formatting', () => {
   it('formats cents as U.S. currency', () => {
     expect(money(1500)).toBe('$15.00')
+  })
+
+  it('finds a shipped picture on this site and an uploaded one on the API', () => {
+    expect(offeringImage('/offerings/a.webp')).toBe('/offerings/a.webp')
+    expect(offeringImage('/offering-pictures/abc')).toBe(
+      `${API_BASE_URL}/offering-pictures/abc`,
+    )
+    expect(isIllustration('/offerings/a.webp')).toBe(true)
+    expect(isIllustration('/offering-pictures/abc')).toBe(false)
   })
 
   it('turns order states into readable labels', () => {

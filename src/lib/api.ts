@@ -1,5 +1,8 @@
-export type ProductCategory =
-  'vaporizer-accessories' | '3d-printed-parts' | 'laboratory-tools'
+/** One tab of the offerings page; admins add and rename them. */
+export interface OfferingCategory {
+  slug: string
+  name: string
+}
 
 export interface ProductVariant {
   id: string
@@ -12,7 +15,8 @@ export interface Product {
   _id: string
   slug: string
   name: string
-  category: ProductCategory
+  /** The `slug` of an {@link OfferingCategory}. */
+  category: string
   summary: string
   description: string
   specifications: string[]
@@ -36,9 +40,18 @@ export interface CartLine {
   lineSuggestedDonationCents: number
 }
 
+/** A line whose offering an admin has since paused or changed. */
+export interface UnavailableLine {
+  itemId: string
+  productSlug: string
+  quantity: number
+}
+
 export interface Cart {
   id: string
   items: CartLine[]
+  /** Absent from a server older than this field. */
+  unavailableItems?: UnavailableLine[]
   suggestedItemsCents: number
   suggestedShippingCents: number
   suggestedTotalCents: number
@@ -191,6 +204,21 @@ export async function apiRequest<T>(
 
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+/**
+ * Where a browser finds an offering's picture: a file this site ships in
+ * `/offerings/`, or one an admin uploaded, which the API serves.
+ */
+export function offeringImage(imageUrl: string) {
+  return imageUrl.startsWith('/offering-pictures/')
+    ? `${API_BASE_URL}${imageUrl}`
+    : imageUrl
+}
+
+/** The pictures this site ships are renders; an uploaded one may be a photo. */
+export function isIllustration(imageUrl: string) {
+  return imageUrl.startsWith('/offerings/')
 }
 
 export function money(cents: number) {

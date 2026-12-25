@@ -29,6 +29,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminClaimsRouteImport } from './routes/admin.claims'
+import { Route as AdminOfferingsRouteImport } from './routes/admin.offerings'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminWebsiteRouteImport } from './routes/admin.website'
 import { Route as Archive1RouteImport } from './routes/archive/1'
@@ -143,6 +144,11 @@ const AdminClaimsRoute = AdminClaimsRouteImport.update({
   path: '/admin/claims',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOfferingsRoute = AdminOfferingsRouteImport.update({
+  id: '/admin/offerings',
+  path: '/admin/offerings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
   id: '/admin/orders',
   path: '/admin/orders',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/claims': typeof AdminClaimsRoute
+  '/admin/offerings': typeof AdminOfferingsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/website': typeof AdminWebsiteRoute
   '/archive/1': typeof Archive1Route
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/claims': typeof AdminClaimsRoute
+  '/admin/offerings': typeof AdminOfferingsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/website': typeof AdminWebsiteRoute
   '/archive/1': typeof Archive1Route
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/unsubscribe': typeof UnsubscribeRoute
   '/admin/claims': typeof AdminClaimsRoute
+  '/admin/offerings': typeof AdminOfferingsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/website': typeof AdminWebsiteRoute
   '/archive/1': typeof Archive1Route
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/unsubscribe'
     | '/admin/claims'
+    | '/admin/offerings'
     | '/admin/orders'
     | '/admin/website'
     | '/archive/1'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/unsubscribe'
     | '/admin/claims'
+    | '/admin/offerings'
     | '/admin/orders'
     | '/admin/website'
     | '/archive/1'
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/unsubscribe'
     | '/admin/claims'
+    | '/admin/offerings'
     | '/admin/orders'
     | '/admin/website'
     | '/archive/1'
@@ -443,6 +455,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
   AdminClaimsRoute: typeof AdminClaimsRoute
+  AdminOfferingsRoute: typeof AdminOfferingsRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminWebsiteRoute: typeof AdminWebsiteRoute
   Archive1Route: typeof Archive1Route
@@ -600,6 +613,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminClaimsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/offerings': {
+      id: '/admin/offerings'
+      path: '/admin/offerings'
+      fullPath: '/admin/offerings'
+      preLoaderRoute: typeof AdminOfferingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders': {
       id: '/admin/orders'
       path: '/admin/orders'
@@ -726,6 +746,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   UnsubscribeRoute: UnsubscribeRoute,
   AdminClaimsRoute: AdminClaimsRoute,
+  AdminOfferingsRoute: AdminOfferingsRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminWebsiteRoute: AdminWebsiteRoute,
   Archive1Route: Archive1Route,

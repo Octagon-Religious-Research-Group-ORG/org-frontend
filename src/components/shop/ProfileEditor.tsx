@@ -4,9 +4,9 @@ import type { MemberProfile } from '#/lib/api'
 import { useOrgAuth } from '#/lib/auth'
 
 const fieldClass =
-  'mt-1.5 w-full border border-[#ece2c4]/22 bg-[#0b0d12] px-3 py-2.5 text-sm text-[#ece2c4] placeholder:text-[#6f6646]'
+  'mt-1.5 w-full border border-[#ece2c4]/22 bg-[#0b0d12] px-3 py-2.5 text-base text-[#ece2c4] placeholder:text-[#6f6646]'
 const labelClass =
-  'font-mono text-[9px] uppercase tracking-[0.2em] text-[#9f9676]'
+  'font-mono text-[11px] uppercase tracking-[0.14em] text-[#b8ad8d]'
 
 export function ProfileEditor({
   profile,
@@ -109,12 +109,6 @@ export function ProfileEditor({
 
   return (
     <form onSubmit={save} className="space-y-8">
-      {error ? (
-        <div className="border border-[#c98b63]/50 bg-[#c98b63]/10 p-3 text-sm text-[#e7c3a9]">
-          {error}
-        </div>
-      ) : null}
-
       <fieldset>
         <legend className="font-display text-2xl uppercase tracking-[0.04em] text-[#f3ead0]">
           Contact record
@@ -237,6 +231,9 @@ export function ProfileEditor({
               <input
                 required
                 maxLength={2}
+                pattern="[A-Za-z]{2}"
+                title="Two letters, such as TN"
+                autoCapitalize="characters"
                 value={form.state}
                 onChange={(event) => update('state', event.target.value)}
                 className={fieldClass}
@@ -247,6 +244,9 @@ export function ProfileEditor({
               <span className={labelClass}>ZIP</span>
               <input
                 required
+                inputMode="numeric"
+                pattern="\d{5}(-\d{4})?"
+                title="Five digits, or five and four: 37201-1234"
                 value={form.postalCode}
                 onChange={(event) => update('postalCode', event.target.value)}
                 className={fieldClass}
@@ -265,6 +265,15 @@ export function ProfileEditor({
           </label>
         </div>
       </fieldset>
+
+      {error ? (
+        <div
+          role="alert"
+          className="border border-[#c98b63]/50 bg-[#c98b63]/10 p-3 text-sm text-[#e7c3a9]"
+        >
+          {error}
+        </div>
+      ) : null}
 
       <button
         type="submit"
