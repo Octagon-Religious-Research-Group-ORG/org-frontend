@@ -24,7 +24,7 @@ export type ModeState = {
 const OFF: ModeState = { on: false, room: false, still: false, passed: false }
 const ROOT = 'org-mode'
 /** Seconds in which the quiet room's light comes up. */
-const ROOM_RISE = 9
+const ROOM_RISE = 12
 /** Someone who comes back after this long meets the plain page. */
 const LONG_AWAY = 30 * 60 * 1000
 /** The site's dark ground; the quiet room is always dark. */
@@ -293,6 +293,8 @@ export function createEngine(
     roomFor = 0
     others().forEach((el) => el.setAttribute('inert', ''))
     set({ room: true, still: calm.matches, passed: false })
+    // only what is there now: a canvas built later in the room must not let the page through
+    ;(field?.canvas ?? ground)?.classList.add('org-mode-dusk')
     if (state.still) {
       force = STILL
       roomFor = ROOM_RISE
@@ -316,6 +318,7 @@ export function createEngine(
   function closeRoom() {
     others().forEach((el) => el.removeAttribute('inert'))
     set({ room: false })
+    ;(field?.canvas ?? ground)?.classList.remove('org-mode-dusk')
     if (filled && document.fullscreenElement)
       document
         .exitFullscreen()
@@ -326,13 +329,13 @@ export function createEngine(
     dawn()
   }
 
-  // The page is back at once; the dark of the room lifts from it over a second, so that a light page does not burst in.
+  // The page is back at once; the dark of the room lifts from it in four seconds, so that a light page does not burst in.
   function dawn() {
     if (calm.matches || !isLight(page)) return
     const veil = document.createElement('div')
     veil.className = 'org-mode-dawn'
     veil.addEventListener('animationend', () => veil.remove())
-    setTimeout(() => veil.remove(), 2500)
+    setTimeout(() => veil.remove(), 4500)
     host.append(veil)
   }
 

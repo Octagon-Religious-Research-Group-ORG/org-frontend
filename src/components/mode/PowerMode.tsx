@@ -346,7 +346,7 @@ export function PowerMode() {
               </button>
             ) : null}
             <p role="status" className="org-mode-said">
-              {said}
+              {said ? <span key={said}>{said}</span> : null}
             </p>
           </div>
         </div>
