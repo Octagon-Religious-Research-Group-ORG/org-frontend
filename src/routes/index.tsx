@@ -11,6 +11,7 @@ import homeRainbowImg from '#/assets/home_rainbow.jpeg'
 import infrastructureImg from '#/assets/infrastructure.webp'
 import legalImg from '#/assets/legal.webp'
 import researchImg from '#/assets/research.webp'
+import { BlotterGround } from '#/components/blotter/BlotterGround'
 import { svgCoord } from '#/lib/svg'
 import { BlotterPerforations, TabPerforations } from '#/components/BlotterPerforations'
 import { UserPlus, Search } from 'lucide-react'
@@ -27,12 +28,6 @@ function octagonPoints(cx: number, cy: number, r: number) {
   }
   return pts.join(' ')
 }
-
-const NOISE_URL =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.8' numOctaves='2' seed='3'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>\")"
-
-const VIGNETTE_BG =
-  'radial-gradient(60% 50% at 50% 52%, rgba(212,162,74,0.07), transparent 60%), radial-gradient(80% 70% at 50% 50%, rgba(236,226,196,0.04), transparent 65%)'
 
 const IMAGES: Record<string, string> = {
   about: aboutImg,
@@ -58,11 +53,11 @@ const LABELS: Record<string, string> = {
 }
 
 const cellWrapper =
-  'group relative z-[1] block w-full h-full no-underline text-[#ece2c4] opacity-0 scale-[0.92] animate-[v2-pop_900ms_cubic-bezier(0.2,0.8,0.2,1)_forwards]'
+  'group relative z-[1] block w-full h-full no-underline text-[var(--ink)] opacity-0 scale-[0.92] animate-[v2-pop_900ms_cubic-bezier(0.2,0.8,0.2,1)_forwards]'
 
 /** Caption BELOW the art, outside it (Tripp, 2026-10-05): text on the image had contrast problems. */
 const tileLabel =
-  'block text-center leading-none tracking-[0.04em] uppercase pt-[8px] pb-[10px] pointer-events-none text-[clamp(7px,calc(1.8vw-4px),24px)] font-bold text-[#ece2c4] group-hover:text-[#d4a24a]'
+  'block text-center leading-none tracking-[0.04em] uppercase pt-[8px] pb-[10px] pointer-events-none text-[clamp(7px,calc(1.8vw-4px),24px)] font-bold text-[var(--ink)] group-hover:text-[var(--ink-violet)]'
 
 const perforatedSquare =
   'aspect-square w-full overflow-hidden transition-all duration-300'
@@ -76,17 +71,8 @@ function SacredGeometry() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ background: VIGNETTE_BG }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.08] mix-blend-overlay"
-        style={{ backgroundImage: NOISE_URL }}
-      />
+    <div className="sheet-page relative min-h-screen w-full overflow-x-hidden">
+      <BlotterGround />
 
       <svg
         viewBox="0 0 1000 1000"
@@ -99,7 +85,7 @@ function SacredGeometry() {
               key={r}
               points={octagonPoints(cx, cy, r)}
               fill="none"
-              stroke="rgba(232,224,206,0.18)"
+              stroke="var(--ring)"
               strokeWidth={i === 0 ? 0.8 : 0.4}
               style={{
                 strokeDasharray: 2400,
@@ -122,7 +108,7 @@ function SacredGeometry() {
                 y1={cy}
                 x2={x2}
                 y2={y2}
-                stroke="rgba(232,224,206,0.08)"
+                stroke="var(--ring)"
                 strokeWidth={0.5}
                 style={{
                   strokeDasharray: 600,
@@ -137,7 +123,7 @@ function SacredGeometry() {
       </svg>
 
       <main className="relative z-[3] flex min-h-screen items-center justify-center px-[clamp(12px,4vw,56px)] py-[clamp(16px,4vw,28px)]">
-        <div className="relative grid w-full max-w-[min(1400px,calc(100vh-60px))] grid-cols-3 gap-0">
+        <div className="relative grid w-full max-w-[min(1400px,calc(100vh-60px))] grid-cols-3 gap-0 bg-[var(--tab)]">
           {/* Blotter-sheet perforations: fine tab grid across every tile + tear lines between tiles. */}
           <BlotterPerforations cols={3} rows={3} fine={false} />
 
@@ -157,7 +143,7 @@ function SacredGeometry() {
                 >
                   <div className="flex flex-col">
                   <div
-                    className={`${perforatedSquare} relative group-hover:border-[3px] group-hover:border-solid group-hover:border-[#d4a24a]`}
+                    className={`${perforatedSquare} relative group-hover:border-[3px] group-hover:border-solid group-hover:border-[var(--ink-violet)]`}
                   >
                     <div
                       aria-hidden
@@ -171,7 +157,7 @@ function SacredGeometry() {
                       onClick={(e) => e.stopPropagation()}
                       aria-label="Join the ORG or access member portal"
                       title="Join or sign in as a member"
-                      className="absolute top-1 left-1 z-[30] grid h-8 w-8 place-items-center border border-[rgba(236,226,196,0.4)] bg-[rgba(11,13,18,0.85)] text-[#d4a24a] backdrop-blur transition-colors hover:border-[#d4a24a] hover:text-[#f0e6d0]"
+                      className="absolute top-1 left-1 z-[30] grid h-8 w-8 place-items-center border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--ink-violet)] transition-colors hover:border-[var(--ink-violet)] hover:text-[var(--ink)]"
                     >
                       <UserPlus size={20} />
                     </Link>
@@ -185,7 +171,7 @@ function SacredGeometry() {
                       }}
                       aria-label="Search the archive"
                       title="Search the ORG archive (⌘K)"
-                      className="absolute top-1 right-1 z-[30] grid h-8 w-8 place-items-center border border-[rgba(236,226,196,0.4)] bg-[rgba(11,13,18,0.85)] text-[#d4a24a] backdrop-blur transition-colors hover:border-[#d4a24a] hover:text-[#f0e6d0]"
+                      className="absolute top-1 right-1 z-[30] grid h-8 w-8 place-items-center border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--ink-violet)] transition-colors hover:border-[var(--ink-violet)] hover:text-[var(--ink)]"
                     >
                       <Search size={20} />
                     </button>
@@ -206,7 +192,7 @@ function SacredGeometry() {
             const inner = (
               <div className="flex flex-col">
                 <div
-                  className={`${perforatedSquare} relative group-hover:border-[3px] group-hover:border-solid group-hover:border-[#d4a24a]`}
+                  className={`${perforatedSquare} relative group-hover:border-[3px] group-hover:border-solid group-hover:border-[var(--ink-violet)]`}
                 >
                 <span
                   aria-hidden

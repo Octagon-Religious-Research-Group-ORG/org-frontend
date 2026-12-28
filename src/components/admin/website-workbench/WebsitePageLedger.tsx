@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import type { WebsitePageId, WebsitePageSummary } from '#/lib/content-types'
-import { WEBSITE_PAGE_LEDGER } from './website-pages'
+import { editableWebsitePages } from './website-pages'
 
 export function WebsitePageLedger({
   selectedPageId,
@@ -12,6 +12,7 @@ export function WebsitePageLedger({
   summaries: WebsitePageSummary[]
   onSelect: (pageId: WebsitePageId) => void
 }) {
+  const entries = editableWebsitePages(summaries)
   return (
     <aside>
       <div className="sticky top-28">
@@ -19,10 +20,12 @@ export function WebsitePageLedger({
           <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-[#9f9676]">
             Page ledger
           </span>
-          <span className="font-mono text-[8px] text-[#6f684f]">008</span>
+          <span className="font-mono text-[8px] text-[#6f684f]">
+            {String(entries.length).padStart(3, '0')}
+          </span>
         </div>
         <div className="border border-[#ece2c4]/16">
-          {WEBSITE_PAGE_LEDGER.map((entry, index) => {
+          {entries.map((entry, index) => {
             const summary = summaries.find((item) => item.pageId === entry.id)
             const selected = entry.id === selectedPageId
             return (

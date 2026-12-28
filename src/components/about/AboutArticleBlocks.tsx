@@ -1,10 +1,14 @@
+import { Fragment } from 'react'
 import type { ReactNode } from 'react'
+import { PlainTab, SheetTab } from '#/components/blotter/SheetTab'
+import type { SheetControl } from '#/components/blotter/useSheet'
 import type {
   AboutArticle,
   AboutOutlineNode,
   AboutPageContent,
 } from '#/lib/content-types'
 import { SECTIONS } from '#/lib/sections'
+import { withHighlight } from '#/lib/search'
 
 const HREF_BY_NAME: Record<string, string> = Object.fromEntries(
   SECTIONS.map((section) => [section.id, section.href]),
@@ -14,42 +18,32 @@ const INLINE_PATTERN =
   '(The Universal Creator|Universal Creator)|((?:See|see|Go to)\\s+(?:the\\s+)?(Legal|Infrastructure|Research|Beliefs|Community|Medical)(?:\\s+section)?)'
 
 const OUTLINE_TIERS = [
-  {
-    marker: 'text-[#d4a24a] font-medium',
-    text: 'text-[15px] leading-[1.72] text-[#ece2c4]',
-  },
-  {
-    marker: 'text-[#d4a24a]/85 font-medium',
-    text: 'text-[14px] leading-[1.66] text-[#ded3b3]',
-  },
-  {
-    marker: 'text-[#c2b48c]',
-    text: 'text-[13.5px] leading-[1.62] text-[#cdc1a1]',
-  },
-  {
-    marker: 'text-[#b3a884]',
-    text: 'text-[13px] leading-[1.6] text-[#bfb392]',
-  },
-  {
-    marker: 'text-[#9f956f]',
-    text: 'text-[12.5px] leading-[1.58] text-[#b1a684]',
-  },
+  'text-[16px] leading-[1.72] text-[var(--ink)]',
+  'text-[15px] leading-[1.68] text-[var(--ink-soft)]',
+  'text-[14.5px] leading-[1.66] text-[var(--ink-soft)]',
+  'text-[14px] leading-[1.64] text-[var(--ink-soft)]',
 ] as const
 
-function renderInline(text: string, keyBase: string) {
+function renderInline(text: string, keyBase: string, searchTerm?: string) {
   const output: Array<ReactNode> = []
+  const plain = (part: string) =>
+    output.push(
+      <Fragment key={`${keyBase}-t${output.length}`}>
+        {withHighlight(part, searchTerm)}
+      </Fragment>,
+    )
   const pattern = new RegExp(INLINE_PATTERN, 'g')
   let last = 0
   let index = 0
   let match: RegExpExecArray | null
 
   while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) output.push(text.slice(last, match.index))
+    if (match.index > last) plain(text.slice(last, match.index))
     if (match[1]) {
       output.push(
         <span
           key={`${keyBase}-c${index}`}
-          className="font-medium uppercase tracking-[0.08em] text-[#e9c987]"
+          className="font-medium uppercase tracking-[0.08em] text-[var(--ink-violet)]"
         >
           {match[1]}
         </span>,
@@ -61,31 +55,31 @@ function renderInline(text: string, keyBase: string) {
       const prefix = phrase.slice(0, nameIndex)
       const suffix = phrase.slice(nameIndex + name.length)
       const href = HREF_BY_NAME[name.toLowerCase()]
-      output.push(prefix)
+      plain(prefix)
       output.push(
         href ? (
           <a
             key={`${keyBase}-r${index}`}
             href={href}
-            className="font-medium text-[#e9c987] underline decoration-[rgba(212,162,74,0.4)] decoration-from-font underline-offset-[3px] transition-colors hover:decoration-[#d4a24a]"
+            className="font-medium"
           >
             {name}
           </a>
         ) : (
           <span
             key={`${keyBase}-r${index}`}
-            className="font-medium text-[#cdb98a]"
+            className="font-medium text-[var(--ink)]"
           >
             {name}
           </span>
         ),
       )
-      output.push(suffix)
+      plain(suffix)
     }
     last = match.index + match[0].length
     index++
   }
-  if (last < text.length) output.push(text.slice(last))
+  if (last < text.length) plain(text.slice(last))
   return output
 }
 
@@ -93,10 +87,12 @@ function OutlineList({
   nodes,
   depth,
   idBase,
+  searchTerm,
 }: {
   nodes: ReadonlyArray<AboutOutlineNode>
   depth: number
   idBase: string
+  searchTerm?: string
 }) {
   const tier = OUTLINE_TIERS[Math.min(depth, OUTLINE_TIERS.length - 1)]
   return (
@@ -104,7 +100,7 @@ function OutlineList({
       className={
         depth === 0
           ? 'mt-6 flex list-none flex-col gap-4 p-0'
-          : 'mt-3 flex list-none flex-col gap-3 border-l border-[rgba(212,162,74,0.16)] py-0.5 pl-[clamp(12px,1.8vw,22px)]'
+          : 'mt-3 flex list-none flex-col gap-3 border-l border-[var(--rule)] py-0.5 pl-[clamp(12px,1.8vw,22px)]'
       }
     >
       {nodes.map((node, index) => {
@@ -112,19 +108,25 @@ function OutlineList({
         return (
           <li key={key} className="flex items-baseline gap-2.5">
             <span
-              className={`flex-none whitespace-nowrap text-right tabular-nums ${tier.marker} min-w-[2em] text-[0.86em] tracking-wide`}
+              className="min-w-[2em] flex-none whitespace-nowrap text-right text-[0.86em] font-medium tabular-nums tracking-wide text-[var(--ink-violet)]"
             >
               {node.marker}
             </span>
             <div className="min-w-0 flex-1">
-              <p className={`m-0 ${tier.text}`}>
-                {renderInline(node.text, key)}
+              <p
+                className={`m-0 ${tier}`}
+                {...(contains(node.text, searchTerm)
+                  ? { 'data-search-match': 'true' }
+                  : {})}
+              >
+                {renderInline(node.text, key, searchTerm)}
               </p>
               {node.children.length > 0 ? (
                 <OutlineList
                   nodes={node.children}
                   depth={depth + 1}
                   idBase={key}
+                  searchTerm={searchTerm}
                 />
               ) : null}
             </div>
@@ -135,50 +137,71 @@ function OutlineList({
   )
 }
 
+function contains(text: string, searchTerm?: string) {
+  return !!searchTerm && text.toLowerCase().includes(searchTerm.toLowerCase())
+}
+
+function nodeTexts(nodes: ReadonlyArray<AboutOutlineNode>): string[] {
+  return nodes.flatMap((node) => [node.text, ...nodeTexts(node.children)])
+}
+
+/** Whether the words searched for are anywhere in this article. */
+export function articleMatches(article: AboutArticle, searchTerm?: string) {
+  return [article.eyebrow, article.lead, ...nodeTexts(article.body)].some(
+    (text) => contains(text, searchTerm),
+  )
+}
+
 export function AboutArticleBlock({
   article,
-  index,
+  sheet,
+  searchTerm,
 }: {
   article: AboutArticle
-  index: number
+  sheet?: SheetControl
+  searchTerm?: string
 }) {
-  return (
-    <section
-      id={article.id}
-      data-article
-      className="ab-rise scroll-mt-[160px]"
-      style={{ animationDelay: `${120 + index * 70}ms` }}
+  const lines = nodeTexts(article.body).length
+  const lead = (
+    <p
+      className="m-0 text-[17px] leading-[1.7] text-[var(--ink)]"
+      {...(contains(article.lead, searchTerm)
+        ? { 'data-search-match': 'true' }
+        : {})}
     >
-      <div className="flex items-baseline gap-4 sm:gap-6">
-        <div>
-          <h2
-            className="m-0 font-thin tracking-[-0.01em] text-[#f3ead0]"
-            style={{ fontSize: 'clamp(22px,3vw,34px)' }}
-          >
-            {article.eyebrow}
-          </h2>
-        </div>
-      </div>
+      {renderInline(article.lead, article.id, searchTerm)}
+    </p>
+  )
 
-      <div
-        className="mt-5 h-px w-full"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(212,162,74,0.55), rgba(212,162,74,0.05) 75%, transparent)',
-        }}
+  if (lines === 0) {
+    return (
+      <PlainTab id={article.id}>
+        <h2 className="tab-title">{article.eyebrow}</h2>
+        <div className="tab-text">{lead}</div>
+      </PlainTab>
+    )
+  }
+
+  return (
+    <SheetTab
+      id={article.id}
+      marker={article.roman}
+      title={article.eyebrow}
+      lead={renderInline(article.lead, `${article.id}-lead`)}
+      pageTitle="About Us"
+      more={`Read all ${lines + 1} lines`}
+      matched={articleMatches(article, searchTerm)}
+      control={sheet}
+    >
+      <h2 className="tab-sheet-title">{article.eyebrow}</h2>
+      {lead}
+      <OutlineList
+        nodes={article.body}
+        depth={0}
+        idBase={article.id}
+        searchTerm={searchTerm}
       />
-
-      <p
-        className="mb-0 mt-6 font-light text-[#ece2c4]"
-        style={{ fontSize: 'clamp(15.5px,1.8vw,18px)', lineHeight: 1.7 }}
-      >
-        {renderInline(article.lead, article.id)}
-      </p>
-
-      {article.body.length > 0 ? (
-        <OutlineList nodes={article.body} depth={0} idBase={article.id} />
-      ) : null}
-    </section>
+    </SheetTab>
   )
 }
 
@@ -188,47 +211,23 @@ export function AboutContactBlock({
   contact: AboutPageContent['contact']
 }) {
   return (
-    <section id="contact" data-article className="ab-rise scroll-mt-[160px]">
-      <div className="flex items-baseline gap-4 sm:gap-6">
-        <div>
-          <h2
-            className="m-0 font-thin tracking-[-0.01em] text-[#f3ead0]"
-            style={{ fontSize: 'clamp(22px,3vw,34px)' }}
-          >
-            {contact.eyebrow}
-          </h2>
-        </div>
-      </div>
-
-      <div
-        className="mt-5 h-px w-full"
-        style={{
-          background:
-            'linear-gradient(90deg, rgba(212,162,74,0.55), rgba(212,162,74,0.05) 75%, transparent)',
-        }}
-      />
-
-      <p
-        className="mb-0 mt-6 font-light text-[#cdc2a4]"
-        style={{ fontSize: '15px', lineHeight: 1.7 }}
-      >
-        {contact.intro}
-      </p>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <PlainTab id="contact" marker={contact.roman} wide>
+      <h2 className="tab-title">{contact.eyebrow}</h2>
+      <p className="tab-lead">{contact.intro}</p>
+      <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
         {contact.channels.map((channel) => {
           const content = (
             <>
-              <div className="text-[10px] uppercase tracking-[0.34em] text-[#b8ad8d]">
+              <div className="text-[14px] text-[var(--ink-mute)]">
                 {channel.label}
               </div>
-              <div className="mt-2 text-[18px] font-light tracking-[0.02em] text-[#f3ead0]">
+              <div className="mt-1 text-[18px] text-[var(--ink)]">
                 {channel.handle}
               </div>
             </>
           )
           const className =
-            'group relative block overflow-hidden border border-[rgba(212,162,74,0.28)] bg-[rgba(212,162,74,0.04)] p-5 no-underline transition-colors duration-300 hover:border-[rgba(212,162,74,0.6)] hover:bg-[rgba(212,162,74,0.08)] [clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)]'
+            'block border border-[var(--rule-strong)] bg-[var(--paper)] p-4 no-underline hover:border-[var(--ink-violet)]'
           return channel.href ? (
             <a
               key={channel.id}
@@ -238,9 +237,6 @@ export function AboutContactBlock({
               className={className}
             >
               {content}
-              <span className="absolute right-4 top-4 text-[#d4a24a] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                ↗
-              </span>
             </a>
           ) : (
             <div key={channel.id} className={className}>
@@ -249,6 +245,6 @@ export function AboutContactBlock({
           )
         })}
       </div>
-    </section>
+    </PlainTab>
   )
 }

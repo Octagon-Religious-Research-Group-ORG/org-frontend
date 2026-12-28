@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { AboutDocument } from '#/components/about/AboutDocument'
 import { ReferencePage } from '#/components/ReferencePage'
+import { CommunityPreview } from '#/components/community/CommunityPreview'
 import type { WebsitePageContent } from '#/lib/content-types'
 
 export function WebsiteDraftPreview({
@@ -26,6 +27,8 @@ export function WebsiteDraftPreview({
       </div>
       {content.kind === 'about' ? (
         <AboutDocument content={content} />
+      ) : content.kind === 'events' || content.id === 'community' ? (
+        <CommunityPreview content={content} />
       ) : (
         <ReferencePage page={content} />
       )}

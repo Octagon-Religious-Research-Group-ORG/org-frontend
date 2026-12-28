@@ -128,7 +128,7 @@ export function SearchOverlay() {
 
   // Perforation frame for the panel (exact aesthetic match: 6px, d=25px, g=20px, separate v/h)
   const perfFrame = (() => {
-    const perfColor = 'rgba(236,226,196,0.88)'
+    const perfColor = 'var(--perf-seam)'
     const d = '25px'
     const g = '20px'
     const t = '6px'
@@ -176,7 +176,7 @@ export function SearchOverlay() {
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-start justify-center bg-[rgba(8,9,13,0.82)] px-4 pt-[9vh] pb-12 backdrop-blur-[2px]"
+      className="org-scheme fixed inset-0 z-[75] flex items-start justify-center bg-[rgba(8,9,13,0.82)] px-4 pt-[9vh] pb-12 backdrop-blur-[2px]"
       onClick={close}
       aria-modal="true"
       role="dialog"
@@ -312,7 +312,7 @@ export function SearchOverlay() {
                         />
                         <span
                           className="inline-block text-[10px] font-bold uppercase tracking-[0.26em] text-[#f3ead0] group-hover:text-white"
-                          style={{ color: isActive ? meta.accent : undefined }}
+                          style={{ color: isActive ? 'var(--ink-violet)' : undefined }}
                         >
                           {meta.short}
                         </span>

@@ -15,7 +15,7 @@ export function getRouter() {
 
 function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0b0d12] px-6 text-[#ece2c4]">
+    <main className="org-scheme flex min-h-screen items-center justify-center bg-[#0b0d12] px-6 text-[#ece2c4]">
       <div className="max-w-md text-center">
         <p className="mb-3 text-xs uppercase tracking-[0.4em] text-[#b8ad8d]">
           404

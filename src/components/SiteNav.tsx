@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { X, Search, UserPlus } from 'lucide-react'
 import { BlotterPerforations } from '#/components/BlotterPerforations'
+import { SchemeSwitch } from '#/components/blotter/SchemeSwitch'
 import { GRID_ORDER } from '#/lib/sections'
 import aboutImg from '#/assets/about.webp'
 import beliefsImg from '#/assets/beliefs.webp'
@@ -62,14 +63,14 @@ function NavSquare({
         <div
           className={`relative aspect-square w-full overflow-hidden transition-all duration-300 ${
             active
-              ? 'border-solid border-[#ece2c4] bg-[#ece2c4]'
-              : 'bg-[rgba(11,13,18,0.74)] hover:border-solid hover:border-[#d4a24a] hover:bg-[rgba(212,162,74,0.12)]'
+              ? 'border-solid border-[var(--nav-on)] bg-[var(--nav-on)]'
+              : 'bg-[var(--paper)] hover:border-solid hover:border-[var(--ink-violet)]'
           }`}
         >
           {img ? (
             <span
               aria-hidden
-              className={`absolute inset-0 bg-cover bg-center ${isHome ? 'animate-[v2-rotate_28s_linear_infinite]' : ''} transition-opacity duration-300 ${active ? 'opacity-20' : 'opacity-20 group-hover:opacity-40'}`}
+              className={`absolute inset-0 bg-cover bg-center ${isHome ? 'animate-[v2-rotate_28s_linear_infinite]' : ''} transition-opacity duration-300 opacity-[var(--nav-art)] group-hover:opacity-[var(--nav-art-on)]`}
               style={{ backgroundImage: `url(${img})` }}
             />
           ) : null}
@@ -85,19 +86,15 @@ function NavSquare({
           />
 
           <span
-            className={`pointer-events-none absolute right-0 bottom-0 left-0 z-10 pb-1.5 text-center leading-none tracking-[0.04em] uppercase ${
+            className={`pointer-events-none absolute right-0 bottom-0 left-0 z-10 pt-1.5 pb-1.5 text-center leading-none tracking-[0.04em] uppercase ${
               compact
                 ? 'text-[10px] font-semibold'
                 : 'text-[clamp(7px,calc(1vw-2px),11px)] font-bold'
-            } ${active ? 'text-[#d4a24a]' : 'text-[#ece2c4] group-hover:text-[#f0e6d0]'}`}
-            style={
-              !active
-                ? {
-                    background:
-                      'linear-gradient(to top, rgba(11,13,18,0.65) 0%, rgba(11,13,18,0.3) 55%, transparent 100%)',
-                  }
-                : undefined
-            }
+            } ${
+              active
+                ? 'bg-[var(--nav-on)] text-[var(--nav-on-ink)]'
+                : 'bg-[var(--nav-label)] text-[var(--ink)]'
+            }`}
           >
             {LABELS[item.id] ?? item.label}
           </span>
@@ -111,7 +108,7 @@ function NavSquare({
             onClick={onNavigate}
             aria-label="Join the ORG or access member portal"
             title="Join or sign in as a member"
-            className="absolute top-1 left-1 z-20 grid h-4 w-4 place-items-center border border-[rgba(236,226,196,0.35)] bg-[rgba(11,13,18,0.7)] text-[#d4a24a] transition-colors hover:border-[#d4a24a] hover:text-[#f0e6d0]"
+            className="absolute top-1 left-1 z-20 grid h-4 w-4 place-items-center border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--ink-violet)] transition-colors hover:border-[var(--ink-violet)] hover:text-[var(--ink)]"
           >
             <UserPlus size={10} />
           </Link>
@@ -124,7 +121,7 @@ function NavSquare({
             }}
             aria-label="Search the archive"
             title="Search the ORG archive (⌘K)"
-            className="absolute top-1 right-1 z-20 grid h-4 w-4 place-items-center border border-[rgba(236,226,196,0.35)] bg-[rgba(11,13,18,0.7)] text-[#d4a24a] transition-colors hover:border-[#d4a24a] hover:text-[#f0e6d0]"
+            className="absolute top-1 right-1 z-20 grid h-4 w-4 place-items-center border border-[var(--rule-strong)] bg-[var(--paper)] text-[var(--ink-violet)] transition-colors hover:border-[var(--ink-violet)] hover:text-[var(--ink)]"
           >
             <Search size={10} />
           </button>
@@ -144,8 +141,8 @@ export function SiteNav() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 bg-[rgba(11,13,18,0.78)] backdrop-blur-md">
-        <div className="mx-auto hidden max-w-[1180px] px-[clamp(14px,3vw,32px)] py-4 md:block relative">
+      <header className="fixed inset-x-0 top-0 z-50 bg-[var(--nav)] backdrop-blur-md">
+        <div className="mx-auto hidden max-w-[1180px] px-[clamp(14px,3vw,32px)] py-4 md:block md:max-[1251px]:pr-[76px] relative">
           <nav aria-label="Primary" className="relative grid grid-cols-9 gap-0">
             {/* Blotter-sheet perforations, same as the home page sheet. */}
             <BlotterPerforations cols={9} rows={1} tabsPerCell={3} seamWidth={2} />
@@ -164,37 +161,44 @@ export function SiteNav() {
           </nav>
         </div>
 
+        <div className="hidden md:block">
+          <SchemeSwitch inNav />
+        </div>
+
         <div className="flex h-16 items-center justify-between px-4 md:hidden">
           <Link
             to="/"
-            className="inline-flex items-center text-[11px] uppercase tracking-[0.34em] text-[#ece2c4] no-underline"
+            className="inline-flex items-center text-[11px] uppercase tracking-[0.34em] text-[var(--ink)] no-underline"
             aria-label="ORG home"
           >
             ORG
           </Link>
 
-          <button
-            type="button"
-            aria-label={open ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-            className="grid h-10 w-10 place-items-center bg-[rgba(11,13,18,0.86)] text-[#ece2c4]"
-          >
-            {open ? (
-              <X size={18} />
-            ) : (
-              <span
-                aria-hidden
-                className="h-full w-full bg-cover bg-center animate-[v2-rotate_28s_linear_infinite]"
-                style={{ backgroundImage: `url(${homeRainbowImg})` }}
-              />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <SchemeSwitch inNav />
+            <button
+              type="button"
+              aria-label={open ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+              className="grid h-10 w-10 place-items-center bg-[var(--paper)] text-[var(--ink)]"
+            >
+              {open ? (
+                <X size={18} />
+              ) : (
+                <span
+                  aria-hidden
+                  className="h-full w-full bg-cover bg-center animate-[v2-rotate_28s_linear_infinite]"
+                  style={{ backgroundImage: `url(${homeRainbowImg})` }}
+                />
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
       {open ? (
-        <div className="fixed inset-0 z-40 bg-[rgba(11,13,18,0.94)] px-4 pb-8 pt-24 backdrop-blur-md md:hidden">
+        <div className="fixed inset-0 z-40 bg-[var(--nav)] px-4 pb-8 pt-24 backdrop-blur-md md:hidden">
           <nav aria-label="Primary mobile" className="relative mx-auto max-w-[420px] grid grid-cols-3 gap-0">
             {/* Blotter-sheet perforations for the mobile 3x3 menu. */}
             <BlotterPerforations cols={3} rows={3} tabsPerCell={3} />

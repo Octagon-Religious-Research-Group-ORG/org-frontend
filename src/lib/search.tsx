@@ -3,6 +3,7 @@ import { DEFAULT_WEBSITE_PAGES } from '#/lib/content-defaults'
 import type {
   AboutOutlineNode,
   AboutPageContent,
+  EventsPageContent,
   WebsitePageContent,
   WebsitePageId,
 } from '#/lib/content-types'
@@ -27,6 +28,7 @@ const PAGE_TITLES: Record<SearchPageId, string> = {
   future: 'Future Ideas',
   donations: 'Gifts & Contributions',
   about: 'About Us',
+  events: 'Events and ceremonies',
 }
 
 const PAGE_HREFS: Record<SearchPageId, string> = {
@@ -38,6 +40,7 @@ const PAGE_HREFS: Record<SearchPageId, string> = {
   future: '/future-ideas',
   donations: '/gifts-contributions',
   about: '/about',
+  events: '/community',
 }
 
 function escapeReg(str: string): string {
@@ -105,6 +108,19 @@ function flattenAboutForSearch(
     if (article.body.length) walk(article.body)
   })
   return out
+}
+
+/** Every text a visitor can read on the Events and ceremonies tab: nothing an administrator hid. */
+export function eventsTexts(page: EventsPageContent): string[] {
+  return page.kinds
+    .filter((eventKind) => !eventKind.hidden)
+    .flatMap((eventKind) => [
+      eventKind.label,
+      ...eventKind.entries
+        .filter((entry) => !entry.hidden)
+        .flatMap((entry) => [entry.title, entry.what, entry.who, entry.ask]),
+    ])
+    .filter(Boolean)
 }
 
 export function search(
@@ -198,6 +214,30 @@ export function search(
     }
   }
 
+  const events = pages.find(
+    (page): page is EventsPageContent => page.kind === 'events',
+  )
+  if (events) {
+    let eventsScore = scoreMatch(events.title, ql, 95)
+    let eventsSnippet = eventsScore ? events.title : ''
+    eventsTexts(events).forEach((text) => {
+      const score = scoreMatch(text, ql, 28)
+      if (score > 0) {
+        eventsScore += score
+        if (!eventsSnippet) eventsSnippet = makeSnippet(text, q)
+      }
+    })
+    if (eventsScore > 0) {
+      results.push({
+        pageId: 'events',
+        title: events.title,
+        href: PAGE_HREFS.events,
+        snippet: eventsSnippet,
+        score: eventsScore,
+      })
+    }
+  }
+
   // Sort: higher score first, stable
   results.sort((a, b) => b.score - a.score)
 
@@ -217,4 +257,5 @@ export const PAGE_META: Record<
   future: { short: 'FUTURE IDEAS', accent: '#5800FF' },
   donations: { short: 'GIFTS & CONTRIBUTIONS', accent: '#5800FF' },
   about: { short: 'ABOUT US', accent: '#5800FF' },
+  events: { short: 'EVENTS', accent: '#5800FF' },
 }
