@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { keeps } from '#/components/arrival/remember'
 
 /** ORG's calendar: its own repository, served from ORG's GitHub address. */
 export const CALENDAR_URL =
@@ -11,7 +12,7 @@ export const DOOR_KEY = 'org-calendar-door'
 function seenThisVisit(): boolean {
   try {
     const seen = window.sessionStorage.getItem(DOOR_KEY) === 'seen'
-    window.sessionStorage.setItem(DOOR_KEY, 'seen')
+    if (keeps()) window.sessionStorage.setItem(DOOR_KEY, 'seen')
     return seen
   } catch {
     // Storage refused: show the door, and keep nothing.

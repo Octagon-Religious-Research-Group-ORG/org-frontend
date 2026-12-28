@@ -10,8 +10,11 @@ import type { ReactNode } from 'react'
 import { apiRequest } from './api'
 import type { Cart } from './api'
 import { useOrgAuth } from './auth'
+import { keeps, onAnswer } from '#/components/arrival/remember'
 
 const GUEST_TOKEN_KEY = 'org-offerings-cart-token'
+/** For someone who asked the site not to remember: the docket lasts until the page is left. */
+let unkeptToken: string | undefined
 
 interface CartContextValue {
   cart: Cart | null
@@ -32,9 +35,9 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null)
 
 export function getGuestToken() {
-  return typeof window === 'undefined'
-    ? undefined
-    : localStorage.getItem(GUEST_TOKEN_KEY) || undefined
+  if (typeof window === 'undefined') return undefined
+  if (keeps()) unkeptToken = localStorage.getItem(GUEST_TOKEN_KEY) || undefined
+  return unkeptToken
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -51,7 +54,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       '/carts/guest',
       { method: 'POST' },
     )
-    localStorage.setItem(GUEST_TOKEN_KEY, created.guestToken)
+    unkeptToken = created.guestToken
+    if (keeps()) localStorage.setItem(GUEST_TOKEN_KEY, created.guestToken)
     setCart(created.cart)
     return created.guestToken
   }, [])
@@ -75,7 +79,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
           token,
           body: JSON.stringify({ guestToken }),
         })
-        localStorage.removeItem(GUEST_TOKEN_KEY)
+        unkeptToken = undefined
+        if (keeps()) localStorage.removeItem(GUEST_TOKEN_KEY)
+      }
+      // Not to be remembered: no docket is asked for until something goes in it.
+      if (!token && !guestToken && !keeps()) {
+        setCart(null)
+        return
       }
       const currentCredentials = token
         ? { token }
@@ -93,6 +103,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh()
   }, [refresh, auth.isAuthenticated])
+
+  // Let the site remember again, and the docket in hand is kept again too.
+  useEffect(
+    () =>
+      onAnswer(() => {
+        if (unkeptToken && keeps())
+          localStorage.setItem(GUEST_TOKEN_KEY, unkeptToken)
+      }),
+    [],
+  )
 
   const addItem = useCallback(
     async (input: {
