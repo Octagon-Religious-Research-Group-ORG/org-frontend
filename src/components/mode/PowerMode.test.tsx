@@ -224,7 +224,7 @@ describe('PowerMode', () => {
     fireEvent.keyDown(document.body, { key: 'a' })
     pass(2)
     expect(Number(screen.getByTestId('page').style.opacity)).toBeGreaterThan(0.5)
-    pass(5)
+    pass(7)
     expect(screen.getByTestId('page').style.opacity).toBe('')
   })
 

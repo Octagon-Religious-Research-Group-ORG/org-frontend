@@ -31,7 +31,9 @@ const ROOM_RISE = 12
  * lose, and would otherwise be put out like a lamp and burst in again.
  */
 const AWAY = { light: 34, dark: 8 }
-const BACK = { light: 10, dark: 5 }
+const BACK = { light: 16, dark: 7.5 }
+/** Seconds in which the room's brighter light sinks to what words can be read on. */
+const SINK = { light: 15, dark: 5 }
 /** Behind a light page the field comes back only after that, in so many seconds. */
 const AFTER = 8
 /** Someone who comes back after this long meets the plain page. */
@@ -40,6 +42,15 @@ const LONG_AWAY = 30 * 60 * 1000
 const DARK: Look['ground'] = [11, 13, 18]
 /** The screen's own curve: with it the light changes by the same amount every second. */
 const EVEN = 1 / 2.2
+
+/** How much of the room's field lies over a light page that is `there` from 0 to 1, for an even change of light. */
+function laid(there: number) {
+  // the page's light and the field's, as the screen counts them
+  const page = 0.945
+  const sky = 0.3
+  const now = sky ** 2.2 + (page ** 2.2 - sky ** 2.2) * there
+  return (page - now ** EVEN) / (page - sky)
+}
 const REBUILD = [400, 1500, 4000]
 
 export type Engine = ReturnType<typeof createEngine>
@@ -70,6 +81,7 @@ export function createEngine(
   let gone = 0 // how far the page has gone into the room's dark, 0 to 1
   let out = Infinity // seconds since the room was left
   let had = 0 // how much of the room's own light was there then
+  let bare = 0 // how much of the page's own ground has given way to the field, 0 to 1
   let since = Infinity // seconds since a light page was wholly back
 
   let frame = 0
@@ -135,7 +147,7 @@ export function createEngine(
   function show() {
     const over = isLight(page) && (state.room || gone > 0)
     const words = state.room || over ? null : (body?.words ?? null)
-    const sinking = isLight(page) ? BACK.light * 1.5 : BACK.dark
+    const sinking = SINK[isLight(page) ? 'light' : 'dark']
     const room = Math.max(
       state.room ? ease(roomFor, 0, ROOM_RISE) : 0,
       had * (1 - ease(out, 0, sinking)),
@@ -159,7 +171,7 @@ export function createEngine(
   function cover(over: boolean) {
     const sky = field?.canvas ?? ground
     sky?.classList.toggle('org-mode-over', over)
-    if (over) sky?.style.setProperty('opacity', String(1 - (1 - gone) ** EVEN))
+    if (over) sky?.style.setProperty('opacity', String(laid(1 - gone)))
     else if (field) sky?.style.removeProperty('opacity')
     for (const el of others())
       if (over || gone === 0) el.style.removeProperty('opacity')
@@ -178,7 +190,7 @@ export function createEngine(
 
   function marks() {
     readGround()
-    root.style.setProperty('--org-mode-lit', force.lit.toFixed(3))
+    root.style.setProperty('--org-mode-lit', bare.toFixed(3))
     root.style.setProperty('--org-mode-fold', force.fold.toFixed(3))
     root.style.setProperty(
       '--org-mode-hue',
@@ -240,6 +252,9 @@ export function createEngine(
     time += dt * (0.5 + 0.7 * force.wild)
     travel += dt * (0.0035 + 0.006 * force.fold + 0.006 * force.wild)
     hand.step(dt)
+    // While the field lies over a light page there is none behind it, and the page's own ground comes back, slowly.
+    const due = kind === 'light' && (state.room || gone > 0) ? 0 : force.lit
+    bare += Math.min(0.12 * passed, Math.max(-0.12 * passed, due - bare))
     show()
     if (!state.room) body?.move(dt, force)
     if (pacer) {
@@ -303,6 +318,7 @@ export function createEngine(
     set({ on: true, still, ended: null })
     if (still) force = STILL
     else reckon()
+    bare = force.lit
     marks()
     show()
     run()
@@ -314,7 +330,7 @@ export function createEngine(
     if (!state.on && !state.room) return
     if (state.room) closeRoom()
     lift()
-    gone = 0
+    gone = bare = 0
     cover(false)
     out = since = Infinity
     had = 0
@@ -368,6 +384,7 @@ export function createEngine(
       force = STILL
       roomFor = ROOM_RISE
       gone = 1
+      bare = 1
     } else reckon()
     marks()
     show()
@@ -406,10 +423,23 @@ export function createEngine(
     const seconds = isLight(page) ? BACK.light : BACK.dark
     const veil = document.createElement('div')
     veil.className = 'org-mode-dawn'
-    veil.style.animationDuration = `${seconds}s`
-    veil.style.animationDelay = `${(gone - 1) * seconds}s`
+    // the last picture, no longer moving: a plain dark in its place would put its light out all at once
+    show()
+    const picture = document.createElement('canvas')
+    picture.width = 640
+    picture.height = Math.round((640 * window.innerHeight) / window.innerWidth)
+    const pen = field && picture.getContext('2d')
+    if (field) pen?.drawImage(field.canvas, 0, 0, picture.width, picture.height)
     veil.addEventListener('animationend', () => veil.remove())
     setTimeout(() => veil.remove(), seconds * 1000 + 500)
+    // read by the veil, and by the window that opens over it (mode.css)
+    const { style } = host.parentElement ?? host
+    style.setProperty('--org-mode-lift', `${seconds}s`)
+    style.setProperty(
+      '--org-mode-last',
+      pen ? `url(${picture.toDataURL('image/jpeg', 0.8)})` : 'none',
+    )
+    style.setProperty('--org-mode-from', `${(gone - 1) * seconds}s`)
     host.append(veil)
   }
 
@@ -536,6 +566,7 @@ export function createEngine(
       if (!length) return
       arc = Math.min(length - 0.01, Math.max(0, seconds))
       reckon()
+      bare = force.lit
       marks()
       show()
     },

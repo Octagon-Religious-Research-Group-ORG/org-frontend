@@ -354,7 +354,33 @@ html.org-mode main .group:nth-child(8n + 7) {
 /* ---------- the window after an early end: the look of the site's own windows (blotter.css) ---------- */
 
 .tab-sheet.org-mode-early {
+  box-shadow: 0 10px 50px rgb(0 0 0 / 0.35);
   width: min(480px, calc(100% - 24px));
+}
+/* This window has no veil, which would put out whatever is bright on the page all at once. When it opens over the
+   dark of the quiet room, the same dark lies over it and lifts from it and the page together. */
+.org-mode-early::backdrop {
+  background: transparent;
+}
+/* over a light page it comes a little more slowly than the site's own windows: it is a large light thing */
+:root[data-scheme='light'] .tab-sheet.org-mode-early[open] {
+  animation-duration: 2s;
+}
+.tab-sheet.org-mode-early.org-mode-early--over[open] {
+  animation: none !important; /* a moved window would hold the dark inside itself */
+}
+.org-mode-early--over[open]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #0b0d12 var(--org-mode-last, none) center / 100% 100%;
+  pointer-events: none;
+  animation: org-mode-dawn var(--org-mode-lift, 10s) linear
+    var(--org-mode-from, 0s) forwards;
+}
+.org-mode-root:has(.org-mode-early[open]) .org-mode-dawn {
+  visibility: hidden;
 }
 .org-mode-early > div {
   padding: 26px 28px 28px;
@@ -383,36 +409,40 @@ html.org-mode-in-room {
 .org-mode-field.org-mode-over {
   z-index: 90;
 }
-/* The dark lifts by the same light every second. The curve is the screen's own (1 / 2.2). */
+/* The room's last picture lifts by the same light every second: laid() in engine.ts, written out. */
 .org-mode-dawn {
   position: fixed;
   inset: 0;
   z-index: 92;
-  background: #0b0d12;
+  background: #0b0d12 var(--org-mode-last, none) center / 100% 100%;
   pointer-events: none;
-  animation: org-mode-dawn 10s linear forwards; /* the seconds: engine.ts */
+  animation: org-mode-dawn var(--org-mode-lift, 10s) linear
+    var(--org-mode-from, 0s) forwards; /* the seconds: engine.ts */
 }
 @keyframes org-mode-dawn {
   0% {
-    opacity: 1;
+    opacity: 1.000;
   }
-  3% {
-    opacity: 0.797;
+  5% {
+    opacity: 0.893;
   }
   10% {
-    opacity: 0.649;
+    opacity: 0.807;
   }
-  25% {
-    opacity: 0.468;
+  20% {
+    opacity: 0.665;
+  }
+  35% {
+    opacity: 0.497;
   }
   50% {
-    opacity: 0.27;
+    opacity: 0.358;
   }
   75% {
-    opacity: 0.123;
+    opacity: 0.164;
   }
   100% {
-    opacity: 0;
+    opacity: 0.000;
   }
 }
 .org-mode-room {
@@ -427,9 +457,28 @@ html.org-mode-in-room {
   -webkit-user-select: none;
   cursor: none;
 }
-/* the octagon stays in sight while the dark lifts */
-.org-mode-root:has(.org-mode-over, .org-mode-dawn) .org-mode-dock {
-  z-index: 93;
+/* in the room of a light page no box at all: it stands on the light and then on the dark */
+:root[data-scheme='light'] .org-mode-room .org-mode-quiet-button {
+  border-color: #8580a0;
+  background: none;
+  color: #8580a0;
+}
+/* While the dark lifts from a page, the octagon is seen through a round hole in it, over its own dark ground. The rest
+   of the bar comes back with the page: beside it, a dark or a light box would be a jump of its own. */
+html:not(.org-mode-in-room) .org-mode-over,
+.org-mode-dawn {
+  mask-image: radial-gradient(
+    circle at calc(100% - max(14px, env(safe-area-inset-right)) - 24px)
+      calc(100% - max(14px, env(safe-area-inset-bottom)) - 24px),
+    transparent 21px,
+    #000 22px
+  );
+}
+/* on a light page the bar is light as well, so that its coming and going changes little */
+:root[data-scheme='light'] .org-mode-dock :is(.org-mode-quiet-button, .org-mode-said span) {
+  border-color: rgb(34 29 51 / 0.45);
+  background: rgb(248 245 253 / 0.55);
+  color: #221d33;
 }
 .org-mode-room button {
   cursor: pointer;

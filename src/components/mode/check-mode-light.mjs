@@ -15,6 +15,7 @@
 //   words     the contrast of every word in the window against what is really behind it: 4.5:1, large words 3:1.
 //   ways out  Escape, the button, a key in the quiet room; nothing left behind; the same place on the page.
 //   calm      reduced motion: one still picture. Lost graphics: the field comes back.
+import { writeFileSync } from 'node:fs'
 import process from 'node:process'
 import { chromium } from '@playwright/test'
 
@@ -117,13 +118,14 @@ if (!short) {
     }
   }
   // on a light page the field is ink: there the limit is how dark it may be, and the flashes are counted below
-  if (paper) say(darkest > 0.6, `field: darkest point on the light page ${darkest.toFixed(3)}, limit 0.6 (${frames} frames)`)
+  if (paper) say(darkest > 0.68, `field: darkest point on the light page ${darkest.toFixed(3)}, limit 0.68 (${frames} frames)`)
   else say(beside < 0.1, `field: brightest point beside the words ${beside.toFixed(3)}, limit 0.1 (${frames} frames over the arc)`)
   if (!paper) say(behind < 0.03, `field: brightest point behind the words ${behind.toFixed(3)}, limit 0.03`)
   await page.close()
 }
 
 /* ---------- the window, frame by frame ---------- */
+let kept = 0
 async function film(page, seconds, during) {
   const cdp = await page.context().newCDPSession(page)
   const shots = []
@@ -136,8 +138,8 @@ async function film(page, seconds, during) {
   await page.waitForTimeout(seconds * 1000)
   await cdp.send('Page.stopScreencast')
   await cdp.detach()
-  if (shots.length < 2) return { most: 0, large: 0, rate: 0 }
-  return reader.evaluate(async (list) => {
+  if (shots.length < 2) return { most: 0, large: 0, at: '', rate: 0 }
+  const found = await reader.evaluate(async (list) => {
     const small = []
     const big = []
     for (const [, data] of list) {
@@ -169,14 +171,20 @@ async function film(page, seconds, during) {
       })
     }
     let large = 0
+    let where = 0
+    let pair = [0, 0]
     big.forEach((r, n) => {
-      for (let j = n - 1; j >= 0 && list[n][0] - list[j][0] <= 1; j--) for (let b = 0; b < 48; b++) large = Math.max(large, Math.abs(r[b] - big[j][b]))
+      for (let j = n - 1; j >= 0 && list[n][0] - list[j][0] <= 1; j--) for (let b = 0; b < 48; b++) if (Math.abs(r[b] - big[j][b]) > large) [large, where, pair] = [Math.abs(r[b] - big[j][b]), b, [j, n]]
     })
-    return { most, large, rate: list.length / (list.at(-1)[0] - list[0][0]) }
+    return { most, large, pair, when: list[pair[1]][0] - list[0][0], at: `column ${(where % 8) + 1} of 8, row ${Math.floor(where / 8) + 1} of 6`, rate: list.length / (list.at(-1)[0] - list[0][0]) }
   }, shots)
+  // FRAMES=folder keeps the two pictures of a jump that is over the limit
+  if (process.env.FRAMES && found.large >= 0.1)
+    for (const k of found.pair) writeFileSync(`${process.env.FRAMES}/${LOOK}-${++kept}.jpg`, Buffer.from(shots[k][1], 'base64'))
+  return found
 }
-const judge = (where, { most, large, rate }) =>
-  say(most <= 3 && large < 0.1, `window: ${where}: at most ${most} flashes a second in any block (limit 3), largest change of a large area within a second ${large.toFixed(3)} (limit 0.1), ${rate.toFixed(0)} frames a second`)
+const judge = (where, { most, large, at, when, rate }) =>
+  say(most <= 3 && large < 0.1, `window: ${where}: at most ${most} flashes a second in any block (limit 3), largest change of a large area within a second ${large.toFixed(3)} (limit 0.1; ${at}, after ${when?.toFixed(1)} s), ${rate.toFixed(0)} frames a second`)
 {
   const page = await open('/community')
   await begin(page)
@@ -198,6 +206,7 @@ const judge = (where, { most, large, rate }) =>
   }
   for (const [name, where] of Object.entries(hands)) {
     await jump(page, 130)
+    await page.waitForTimeout(600) // the jump itself is not part of the mode
     judge(`community at the height, ${name}`, await film(page, 0, swim(where)))
   }
   await jump(page, 160)
@@ -210,7 +219,7 @@ const judge = (where, { most, large, rate }) =>
   await page.waitForTimeout(20_000)
   judge('quiet room at the height', await film(page, 12))
   for (const [name, where] of Object.entries(hands)) judge(`quiet room, ${name}`, await film(page, 0, swim(where)))
-  judge('leaving the quiet room, the arc going on', await film(page, 14, () => page.keyboard.press('k')))
+  judge('leaving the quiet room, the arc going on', await film(page, 26, () => page.keyboard.press('k')))
   await room(page)
   await page.waitForTimeout(3000)
   judge('leaving it again after three seconds', await film(page, 6, () => page.keyboard.press('k')))
@@ -222,7 +231,7 @@ const judge = (where, { most, large, rate }) =>
   judge('quiet room by itself, coming up', await film(page, 15))
   judge('quiet room by itself', await film(page, 8))
   await page.waitForTimeout(12_000)
-  judge('ending it in the dark of the room', await film(page, 12, () => page.keyboard.press('Escape')))
+  judge('ending it in the dark of the room', await film(page, 18, () => page.keyboard.press('Escape')))
   await page.close()
 }
 
@@ -233,7 +242,7 @@ const judge = (where, { most, large, rate }) =>
   await room(page)
   await page.waitForTimeout(300)
   judge('home, quiet room coming up', await film(page, 36))
-  judge('home, leaving the quiet room', await film(page, 14, () => page.keyboard.press('k')))
+  judge('home, leaving the quiet room', await film(page, 26, () => page.keyboard.press('k')))
   await page.close()
 }
 

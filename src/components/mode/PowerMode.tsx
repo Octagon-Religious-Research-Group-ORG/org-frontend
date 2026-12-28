@@ -129,8 +129,15 @@ export function PowerMode() {
 
   // Ended before it had come down: a short window, over whatever is open.
   useEffect(() => {
-    if (state.ended === 'early') early.current?.showModal()
-    else early.current?.close()
+    const word = early.current
+    if (state.ended !== 'early') {
+      word?.close()
+      return
+    }
+    // ended in the room: the dark lies over the window too, and lifts from it with the page
+    const dark = host.current?.querySelector('.org-mode-dawn') != null
+    word?.classList.toggle('org-mode-early--over', dark)
+    word?.showModal()
   }, [state.ended])
 
   // The keyboard follows: into the card, into the room, and back to the octagon.

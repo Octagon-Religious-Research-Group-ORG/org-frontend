@@ -84,6 +84,6 @@ export const CEILING = { words: 0.018, page: 0.09, room: 0.2 }
 
 /**
  * On a light page the field is ink on paper instead of light in the dark: here is the darkest a point of it may
- * be, dark words on it keeping their contrast.
+ * be, dark words on it keeping their contrast, and a quick hand not making a large area change by a tenth.
  */
-export const PAPER = { words: 0.68, page: 0.62 }
+export const PAPER = { words: 0.76, page: 0.7 }
