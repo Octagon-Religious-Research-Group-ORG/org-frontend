@@ -25,8 +25,15 @@ const LOOKS: Record<Scheme, { name: string; title: string; Icon: typeof Moon }> 
  *
  * The one in __root stands at the lower left. Where the window leaves no empty margin there, a page that has
  * the menu shows the menu's own (`inNav`) instead, so it never lies over the words.
+ * The welcome has one of its own as well (`inCard`).
  */
-export function SchemeSwitch({ inNav = false }: { inNav?: boolean }) {
+export function SchemeSwitch({
+  inNav = false,
+  inCard = false,
+}: {
+  inNav?: boolean
+  inCard?: boolean
+}) {
   const scheme = useSyncExternalStore(
     onScheme,
     currentScheme,
@@ -36,7 +43,7 @@ export function SchemeSwitch({ inNav = false }: { inNav?: boolean }) {
     <div
       role="group"
       aria-label="The look of the site"
-      className={`scheme-switch ${inNav ? 'scheme-switch-nav' : ''}`}
+      className={`scheme-switch ${inNav ? 'scheme-switch-nav' : ''} ${inCard ? 'scheme-switch-card' : ''}`}
     >
       {SCHEMES.map((name) => {
         const { Icon, title, name: label } = LOOKS[name]

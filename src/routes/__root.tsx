@@ -6,6 +6,7 @@ import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 
 import appCss from '../styles.css?url'
+import { Arrival } from '#/components/arrival/Arrival'
 import { SchemeSwitch } from '#/components/blotter/SchemeSwitch'
 import { SCHEME_SCRIPT } from '#/components/blotter/scheme'
 import { SearchOverlay } from '#/components/SearchOverlay'
@@ -65,6 +66,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <CartProvider>
             <MemberProfileSync />
             {children}
+            <Arrival />
             <SchemeSwitch />
             <SearchOverlay />
           </CartProvider>

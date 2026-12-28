@@ -12,6 +12,16 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // everyone but arrival.spec.ts has been here before, so the welcome does not open over what is tested
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [{ name: 'org-welcome', value: 'seen' }],
+        },
+      ],
+    },
   },
   webServer: {
     command: 'npm run build && npm run preview:test',
