@@ -31,7 +31,7 @@ const ROOM_RISE = 12
  * lose, and would otherwise be put out like a lamp and burst in again.
  */
 const AWAY = { light: 34, dark: 8 }
-const BACK = { light: 16, dark: 7.5 }
+const BACK = { light: 16, dark: 9 }
 /** Seconds in which the room's brighter light sinks to what words can be read on. */
 const SINK = { light: 15, dark: 5 }
 /** Behind a light page the field comes back only after that, in so many seconds. */

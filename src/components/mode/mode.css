@@ -478,6 +478,7 @@ html:not(.org-mode-in-room) .org-mode-over,
 :root[data-scheme='light'] .org-mode-dock :is(.org-mode-quiet-button, .org-mode-said span) {
   border-color: rgb(34 29 51 / 0.45);
   background: rgb(248 245 253 / 0.55);
+  backdrop-filter: blur(14px);
   color: #221d33;
 }
 .org-mode-room button {
