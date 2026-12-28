@@ -1,9 +1,11 @@
 /**
- * The arc of the power-user mode: seconds in, five strengths from 0 to 1 out. Pure numbers, so that the limits
- * can be tested without a browser (arc.test.ts).
+ * The arc of the power mode: seconds in, four strengths from 0 to 1 out. Pure numbers, so that the limits can be
+ * tested without a browser (arc.test.ts).
  *
- * A long first part in which almost nothing moves, a slow coming-up, a height, and a way down in which the last
- * thing to come is the first to leave. At the end every strength is 0 and the plain page is back.
+ * The coming-up is the same whatever length is chosen: a first light within seconds, the page breathing and the
+ * field unfolding within the first minute, the height before the second is over. The length stretches the height
+ * and the way down, in which the last thing to come is the first to leave. At the end every strength is 0 and the
+ * plain page is back.
  */
 export type Force = {
   /** The field behind the page. */
@@ -29,8 +31,11 @@ export const LENGTHS = [5, 15, 30, 60] as const
 export type Length = (typeof LENGTHS)[number]
 export const FIRST_LENGTH: Length = 15
 
-/** How long almost nothing happens, as a part of the whole. */
-export const WAITING = 0.28
+/** Seconds until everything is there, for every length. */
+export const COMING_UP = 100
+
+/** Seconds in which the quiet room's own light goes, after someone has left it. */
+export const EBB = 24
 
 /** From 0 to 1 between two moments, starting and ending without a jolt. */
 export function ease(t: number, from: number, to: number): number {
@@ -40,15 +45,16 @@ export function ease(t: number, from: number, to: number): number {
 
 /** `seconds` into an arc of `length` seconds. */
 export function forceAt(seconds: number, length: number): Force {
-  const u = seconds / length
-  if (u <= 0 || u >= 1) return PLAIN
+  if (seconds <= 0 || seconds >= length) return PLAIN
+  // from 0, when everything is there, to 1 at the end
+  const u = Math.max(0, seconds - COMING_UP) / (length - COMING_UP)
   return {
     lit:
-      (0.13 * ease(u, 0.004, 0.2) + 0.87 * ease(u, WAITING - 0.04, 0.48)) *
-      (1 - ease(u, 0.74, 0.995)),
-    breath: ease(u, WAITING, 0.48) * (1 - ease(u, 0.78, 0.97)),
-    fold: ease(u, 0.34, 0.56) * (1 - ease(u, 0.7, 0.92)),
-    wild: ease(u, 0.46, 0.62) * (1 - ease(u, 0.66, 0.84)),
+      (0.4 * ease(seconds, 0, 8) + 0.6 * ease(seconds, 6, 45)) *
+      (1 - ease(u, 0.6, 0.995)),
+    breath: ease(seconds, 6, 45) * (1 - ease(u, 0.66, 0.96)),
+    fold: ease(seconds, 12, 70) * (1 - ease(u, 0.54, 0.88)),
+    wild: ease(seconds, 46, COMING_UP) * (1 - ease(u, 0.46, 0.76)),
   }
 }
 
@@ -78,6 +84,6 @@ export const CEILING = { words: 0.018, page: 0.09, room: 0.2 }
 
 /**
  * On a light page the field is ink on paper instead of light in the dark: here is the darkest a point of it may
- * be, dark words on it keeping their contrast.
+ * be, dark words on it keeping their contrast, and a quick hand not making a large area change by a tenth.
  */
-export const PAPER = { words: 0.68, page: 0.62 }
+export const PAPER = { words: 0.76, page: 0.7 }

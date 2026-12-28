@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { FIRST_LENGTH, LENGTHS, WAITING } from './arc'
+import { FIRST_LENGTH, LENGTHS } from './arc'
 import type { Length } from './arc'
 import { createEngine } from './engine'
 import type { Engine, ModeState } from './engine'
+import { WORDS } from './words'
 import './mode.css'
 
 declare global {
@@ -66,12 +67,13 @@ const PLAIN_STATE: ModeState = {
   on: false,
   room: false,
   still: false,
-  passed: false,
+  ended: null,
 }
 
 /**
- * The power-user mode and the quiet room, offered by one octagon at the foot of the page. It is asked for and
- * never given, makes no sound, and keeps nothing on the device. Mounted once, in the root route.
+ * The power mode and the quiet room, offered by one octagon at the foot of the page. It is asked for and
+ * never given, makes no sound, and keeps nothing on the device. Mounted once, in the root route. Its words are in
+ * words.ts.
  */
 export function PowerMode() {
   const { pathname } = useLocation()
@@ -80,6 +82,9 @@ export function PowerMode() {
   const opener = useRef<HTMLButtonElement>(null)
   const card = useRef<HTMLFormElement>(null)
   const room = useRef<HTMLDivElement>(null)
+  const early = useRef<HTMLDialogElement>(null)
+  const inRoom = useRef(false)
+  const pressed = useRef({ x: 0, y: 0 })
   const id = useId()
 
   const [state, setState] = useState(PLAIN_STATE)
@@ -108,16 +113,32 @@ export function PowerMode() {
       ? ''
       : state.on
         ? state.still
-          ? 'A still picture, because your device asks for less motion. Escape or the octagon takes it away.'
-          : 'It comes on slowly and ends by itself. Escape or the octagon ends it at once.'
-        : state.passed
-          ? 'It has passed. This is the plain page again.'
+          ? WORDS.still
+          : inRoom.current
+            ? WORDS.goesOn
+            : WORDS.begun
+        : state.ended === 'passed'
+          ? WORDS.passed
           : ''
+    inRoom.current = state.room
     setSaid(line)
     if (!line) return
-    const timer = setTimeout(() => setSaid(''), 12_000)
+    const timer = setTimeout(() => setSaid(''), 14_000)
     return () => clearTimeout(timer)
   }, [state])
+
+  // Ended before it had come down: a short window, over whatever is open.
+  useEffect(() => {
+    const word = early.current
+    if (state.ended !== 'early') {
+      word?.close()
+      return
+    }
+    // ended in the room: the dark lies over the window too, and lifts from it with the page
+    const dark = host.current?.querySelector('.org-mode-dawn') != null
+    word?.classList.toggle('org-mode-early--over', dark)
+    word?.showModal()
+  }, [state.ended])
 
   // The keyboard follows: into the card, into the room, and back to the octagon.
   useEffect(() => {
@@ -159,15 +180,36 @@ export function PowerMode() {
   const enterRoom = () => {
     opener.current?.focus({ preventScroll: true })
     setOpen(false)
-    engine.current?.openRoom()
+    engine.current?.openRoom(length)
   }
 
-  const waiting = Math.round(length * WAITING)
   const offered = active || !NOT_OFFERED.test(pathname)
 
   return (
     <div data-org-mode className="org-mode-root">
       <div ref={host} />
+
+      <dialog
+        ref={early}
+        data-org-mode
+        aria-labelledby={`${id}-early`}
+        className="tab-sheet org-mode-early"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close()
+        }}
+      >
+        <div>
+          <h2 id={`${id}-early`}>{WORDS.early.title}</h2>
+          <p>{WORDS.early.text}</p>
+          <button
+            type="button"
+            className="sheet-button"
+            onClick={() => early.current?.close()}
+          >
+            {WORDS.early.close}
+          </button>
+        </div>
+      </dialog>
 
       {state.room ? (
         <div
@@ -175,11 +217,19 @@ export function PowerMode() {
           data-org-mode
           role="dialog"
           aria-modal="true"
-          aria-label="Quiet room"
+          aria-label={WORDS.room}
           aria-describedby={`${id}-room`}
           tabIndex={-1}
           className="org-mode-room"
-          onClick={() => engine.current?.leaveRoom()}
+          onPointerDown={({ clientX, clientY }) => {
+            pressed.current = { x: clientX, y: clientY }
+          }}
+          onClick={({ clientX, clientY }) => {
+            // a hand drawn through the field with the button held is not a tap
+            const { x, y } = pressed.current
+            if (Math.hypot(clientX - x, clientY - y) < 12)
+              engine.current?.leaveRoom()
+          }}
         >
           {breath && !state.still ? (
             <svg
@@ -198,7 +248,8 @@ export function PowerMode() {
             </svg>
           ) : null}
           <p id={`${id}-room`} className="org-mode-hint">
-            Tap, or press any key, to go back to the page. Escape ends it.
+            Move through it. Tap, or press any key, to go back to the page: it
+            goes on there, and comes down by itself. Escape ends it.
           </p>
           <div
             className="org-mode-room-bar"
@@ -247,7 +298,10 @@ export function PowerMode() {
                   opener.current?.focus()
                 }}
               >
-                <h2 id={`${id}-title`}>Power-user mode</h2>
+                <h2 id={`${id}-title`}>
+                  {WORDS.name}
+                  <span>{WORDS.nameLong}</span>
+                </h2>
                 {calm ? (
                   <p>
                     Your device asks for less motion, so nothing here will move:
@@ -257,9 +311,9 @@ export function PowerMode() {
                 ) : (
                   <>
                     <p>
-                      The page slowly begins to breathe, bend and fill with
-                      light, and then comes to rest by itself. Escape or the
-                      octagon ends it at once.
+                      The page breathes, bends and fills with light, and comes
+                      to rest by itself. The pattern answers your pointer or
+                      your finger. Escape or the octagon ends it at once.
                     </p>
                     <fieldset>
                       <legend>How long, in minutes</legend>
@@ -278,8 +332,9 @@ export function PowerMode() {
                         ))}
                       </div>
                       <p className="org-mode-small">
-                        Almost nothing happens for the first{' '}
-                        {waiting === 1 ? 'minute' : `${waiting} minutes`} or so.
+                        It begins at once and is fully here in under two
+                        minutes. More time means a longer height and a longer
+                        way down.
                       </p>
                     </fieldset>
                   </>
@@ -293,11 +348,12 @@ export function PowerMode() {
                     className="org-mode-quiet-button"
                     onClick={enterRoom}
                   >
-                    Quiet room
+                    {WORDS.room}
                   </button>
                   <p className="org-mode-small">
-                    Full screen, no words, no sound. A tap or any key brings you
-                    back to this place on the page.
+                    {calm
+                      ? 'Full screen, no words, no sound. A tap or any key brings you back to this place on the page.'
+                      : 'The same, full screen, with no words and no sound. A tap or any key brings you back to this place on the page, and it goes on there.'}
                   </p>
                   {calm ? null : (
                     <label className="org-mode-check">
@@ -324,12 +380,8 @@ export function PowerMode() {
               ref={opener}
               type="button"
               className="org-mode-octagon"
-              aria-label={
-                active
-                  ? 'End the power-user mode'
-                  : 'Power-user mode and quiet room'
-              }
-              title={active ? 'End it' : 'Power-user mode and quiet room'}
+              aria-label={active ? WORDS.end : WORDS.offer}
+              title={active ? WORDS.end : WORDS.offer}
               aria-expanded={active ? undefined : open}
               aria-controls={open && !active ? `${id}-card` : undefined}
               onClick={press}
@@ -342,7 +394,7 @@ export function PowerMode() {
                 className="org-mode-quiet-button"
                 onClick={enterRoom}
               >
-                Quiet room
+                {WORDS.room}
               </button>
             ) : null}
             <p role="status" className="org-mode-said">

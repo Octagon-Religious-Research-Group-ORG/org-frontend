@@ -40,8 +40,9 @@ function contrast(a: Rgb, b: Rgb) {
 
 const shared = tokens(':root')
 const schemes = {
-  light: shared,
-  dark: { ...shared, ...tokens(":root[data-scheme='dark']") },
+  dark: shared,
+  light: { ...shared, ...tokens(":root[data-scheme='light']") },
+  classic: { ...shared, ...tokens(":root[data-scheme='classic']") },
 }
 
 describe.each(Object.entries(schemes))('the %s scheme', (_name, scheme) => {

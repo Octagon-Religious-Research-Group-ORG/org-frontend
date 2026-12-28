@@ -1,7 +1,8 @@
-// Measures the power-user mode and the quiet room in a real browser. Serve a build first, then:
+// Measures the power mode and the quiet room in a real browser. Serve a build first, then:
 //   npm run build && npm run preview:test
 //   node src/components/mode/check-mode-light.mjs            about five minutes
 //   node src/components/mode/check-mode-light.mjs --room     only the quiet room and the ways out, one minute
+//   LOOK=light (or classic) node ...                         in another look than the dark one everyone meets first
 //   node src/components/mode/check-mode-light.mjs --real     also lives through the shortest arc once
 // CHROMIUM=/path/to/the/browser if Playwright's own is not installed. Exit 1 if anything is over its limit.
 //
@@ -9,9 +10,12 @@
 //             behind the words none passes 0.03. A flash (WCAG 2.3.1) needs a change of 0.1.
 //   window    everything the browser draws, frame by frame, on the page and in the quiet room: never more than three
 //             flashes a second in any block, and no large area (a 48th of the window) changes by 0.1 within a second.
+//             Also while a hand is drawn through the field as fast as it can be, and on the way out of the room.
+//   hand      the field answers the pointer, and a finger.
 //   words     the contrast of every word in the window against what is really behind it: 4.5:1, large words 3:1.
 //   ways out  Escape, the button, a key in the quiet room; nothing left behind; the same place on the page.
 //   calm      reduced motion: one still picture. Lost graphics: the field comes back.
+import { writeFileSync } from 'node:fs'
 import process from 'node:process'
 import { chromium } from '@playwright/test'
 
@@ -26,11 +30,17 @@ const say = (ok, what) => {
   if (!ok) bad++
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`)
 }
-const OFFER = 'Power-user mode and quiet room'
+// words.ts
+const OFFER = 'Power mode and quiet room: a DMT-like experience in light'
+const END = 'End the power mode'
+const EARLY = 'Real life has no such button'
+const LOOK = process.env.LOOK || 'dark'
+console.log(`the ${LOOK} look`)
 const PAGES = ['/', '/community', '/beliefs', '/about', '/research', '/legal', '/join', '/offerings', '/infrastructure', '/gifts-contributions']
 
 async function open(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, ...options })
+  if (LOOK !== 'dark') await page.addInitScript((look) => localStorage.setItem('org-scheme', look), LOOK)
   page.on('pageerror', (e) => say(false, `${path}: script error: ${e.message}`))
   await page.goto(base + path, { waitUntil: 'load' })
   await page.getByRole('button', { name: OFFER }).waitFor()
@@ -42,6 +52,14 @@ async function begin(page, minutes = 5) {
   const choice = page.getByRole('radio', { name: String(minutes), exact: true })
   if (await choice.count()) await choice.check()
   await page.getByRole('button', { name: /^(Begin|Show the still)/ }).click()
+}
+const early = (page) => page.getByRole('dialog', { name: EARLY })
+/** Ends it as someone would, reads the window that opens, and closes that too. */
+async function stop(page, how = () => page.keyboard.press('Escape')) {
+  await how()
+  await early(page).waitFor()
+  await early(page).getByRole('button').click()
+  await early(page).waitFor({ state: 'hidden' })
 }
 const jump = (page, s) => page.evaluate((x) => window.orgMode.jump(x), s)
 const room = (page) => page.getByRole('button', { name: 'Quiet room', exact: true }).click()
@@ -100,13 +118,14 @@ if (!short) {
     }
   }
   // on a light page the field is ink: there the limit is how dark it may be, and the flashes are counted below
-  if (paper) say(darkest > 0.6, `field: darkest point on the light page ${darkest.toFixed(3)}, limit 0.6 (${frames} frames)`)
+  if (paper) say(darkest > 0.68, `field: darkest point on the light page ${darkest.toFixed(3)}, limit 0.68 (${frames} frames)`)
   else say(beside < 0.1, `field: brightest point beside the words ${beside.toFixed(3)}, limit 0.1 (${frames} frames over the arc)`)
   if (!paper) say(behind < 0.03, `field: brightest point behind the words ${behind.toFixed(3)}, limit 0.03`)
   await page.close()
 }
 
 /* ---------- the window, frame by frame ---------- */
+let kept = 0
 async function film(page, seconds, during) {
   const cdp = await page.context().newCDPSession(page)
   const shots = []
@@ -119,8 +138,8 @@ async function film(page, seconds, during) {
   await page.waitForTimeout(seconds * 1000)
   await cdp.send('Page.stopScreencast')
   await cdp.detach()
-  if (shots.length < 2) return { most: 0, large: 0, rate: 0 }
-  return reader.evaluate(async (list) => {
+  if (shots.length < 2) return { most: 0, large: 0, at: '', rate: 0 }
+  const found = await reader.evaluate(async (list) => {
     const small = []
     const big = []
     for (const [, data] of list) {
@@ -152,21 +171,43 @@ async function film(page, seconds, during) {
       })
     }
     let large = 0
+    let where = 0
+    let pair = [0, 0]
     big.forEach((r, n) => {
-      for (let j = n - 1; j >= 0 && list[n][0] - list[j][0] <= 1; j--) for (let b = 0; b < 48; b++) large = Math.max(large, Math.abs(r[b] - big[j][b]))
+      for (let j = n - 1; j >= 0 && list[n][0] - list[j][0] <= 1; j--) for (let b = 0; b < 48; b++) if (Math.abs(r[b] - big[j][b]) > large) [large, where, pair] = [Math.abs(r[b] - big[j][b]), b, [j, n]]
     })
-    return { most, large, rate: list.length / (list.at(-1)[0] - list[0][0]) }
+    return { most, large, pair, when: list[pair[1]][0] - list[0][0], at: `column ${(where % 8) + 1} of 8, row ${Math.floor(where / 8) + 1} of 6`, rate: list.length / (list.at(-1)[0] - list[0][0]) }
   }, shots)
+  // FRAMES=folder keeps the two pictures of a jump that is over the limit
+  if (process.env.FRAMES && found.large >= 0.1)
+    for (const k of found.pair) writeFileSync(`${process.env.FRAMES}/${LOOK}-${++kept}.jpg`, Buffer.from(shots[k][1], 'base64'))
+  return found
 }
-const judge = (where, { most, large, rate }) =>
-  say(most <= 3 && large < 0.1, `window: ${where}: at most ${most} flashes a second in any block (limit 3), largest change of a large area within a second ${large.toFixed(3)} (limit 0.1), ${rate.toFixed(0)} frames a second`)
+const judge = (where, { most, large, at, when, rate }) =>
+  say(most <= 3 && large < 0.1, `window: ${where}: at most ${most} flashes a second in any block (limit 3), largest change of a large area within a second ${large.toFixed(3)} (limit 0.1; ${at}, after ${when?.toFixed(1)} s), ${rate.toFixed(0)} frames a second`)
 {
   const page = await open('/community')
   await begin(page)
-  for (const s of short ? [] : [0, 60, 100, 130, 160, 185, 215, 245, 285]) {
+  // the coming-up is 100 seconds in every length; after that, the height and the way down
+  for (const s of short ? [] : [0, 12, 30, 50, 70, 90, 130, 170, 200, 230, 255, 285]) {
     await jump(page, s)
     await page.waitForTimeout(300)
     judge(`community at ${s} s`, await film(page, 4))
+  }
+  // a hand as fast as it goes: across the window six times a second, in circles, and in long strokes
+  const hands = {
+    'a shaking hand': (t) => [640 + 600 * Math.sin(t * 37), 430 + 60 * Math.sin(t * 5)],
+    'a hand in circles': (t) => [640 + 420 * Math.cos(t * 5), 430 + 380 * Math.sin(t * 5)],
+    'long strokes': (t) => [640 + 620 * Math.sign(Math.sin(t * 3)), 430 + 400 * Math.sin(t * 1.7)],
+  }
+  const swim = (where) => async () => {
+    const from = Date.now()
+    for (let t = 0; t < 6; t = (Date.now() - from) / 1000) await page.mouse.move(...where(t))
+  }
+  for (const [name, where] of Object.entries(hands)) {
+    await jump(page, 130)
+    await page.waitForTimeout(600) // the jump itself is not part of the mode
+    judge(`community at the height, ${name}`, await film(page, 0, swim(where)))
   }
   await jump(page, 160)
   await page.waitForTimeout(300)
@@ -174,12 +215,34 @@ const judge = (where, { most, large, rate }) =>
   await room(page)
   await page.waitForTimeout(300)
   judge('quiet room coming up, at the height', await film(page, 15))
+  // the page is wholly dark after 34 seconds, a light one
+  await page.waitForTimeout(20_000)
   judge('quiet room at the height', await film(page, 12))
-  await page.keyboard.press('Escape')
+  for (const [name, where] of Object.entries(hands)) judge(`quiet room, ${name}`, await film(page, 0, swim(where)))
+  judge('leaving the quiet room, the arc going on', await film(page, 26, () => page.keyboard.press('k')))
+  await room(page)
+  await page.waitForTimeout(3000)
+  judge('leaving it again after three seconds', await film(page, 6, () => page.keyboard.press('k')))
+  await page.waitForTimeout(6000)
+  judge('ending it on the page', await film(page, 4, () => page.keyboard.press('Escape')))
+  await early(page).getByRole('button').click()
   await room(await page.getByRole('button', { name: OFFER }).click().then(() => page))
   await page.waitForTimeout(300)
   judge('quiet room by itself, coming up', await film(page, 15))
   judge('quiet room by itself', await film(page, 8))
+  await page.waitForTimeout(12_000)
+  judge('ending it in the dark of the room', await film(page, 18, () => page.keyboard.press('Escape')))
+  await page.close()
+}
+
+{
+  // the home page is a sheet of bright pictures: the room takes the most light from it, and gives it back
+  const page = await open('/')
+  await page.getByRole('button', { name: OFFER }).click()
+  await room(page)
+  await page.waitForTimeout(300)
+  judge('home, quiet room coming up', await film(page, 36))
+  judge('home, leaving the quiet room', await film(page, 26, () => page.keyboard.press('k')))
   await page.close()
 }
 
@@ -259,7 +322,7 @@ for (const path of short ? [] : PAGES) {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       if (wide > 0) say(false, `width: ${path} at ${s} s runs ${wide} px over`)
     }
-    await page.keyboard.press('Escape')
+    await stop(page)
   }
   say(!low.length, `words: ${path}: ${count} readings, ${low.length} below the rule that the plain page has right`)
   ;[...new Set(low)].slice(0, 6).forEach((t) => console.log('       ' + t))
@@ -284,7 +347,7 @@ const left = () =>
   await page.waitForTimeout(500)
   const place = await page.evaluate(() => [scrollY, document.documentElement.className.includes('in-room'), window.orgMode.now.arc > 160, !!document.fullscreenElement].join())
   say(place === '700,false,true,false', `quiet room: a key brings the page back at the same place, the arc still running (${place}; full screen here: ${full})`)
-  await page.keyboard.press('Escape')
+  await stop(page)
   const gone = await page.evaluate(left)
   say(moved > 0 && gone === clean, `ways out: Escape at the height leaves nothing behind (${moved} pieces were moving; ${gone})`)
   await begin(page)
@@ -294,8 +357,17 @@ const left = () =>
   await page.waitForTimeout(1500)
   const on = await page.evaluate(() => [window.orgMode.now.arc, document.querySelectorAll('main [style*="will-change"]').length, document.querySelectorAll('[data-org-mode-ground]').length])
   say(on[0] > 160 && on[0] < 166 && on[1] > 0 && on[2] > 0, `next page: it goes on (160 s, then ${on[0].toFixed(1)} s, ${on[1]} pieces moving)`)
-  await page.getByRole('button', { name: 'End the power-user mode' }).click()
+  await stop(page, () => page.getByRole('button', { name: END }).click())
   say((await page.evaluate(left)) === clean, 'ways out: the button, on another page, leaves nothing behind')
+
+  // the field answers the hand: the same moment, with the pointer here and there
+  await begin(page)
+  await jump(page, 60)
+  await page.mouse.move(200, 430)
+  await page.waitForTimeout(1800)
+  const touch = await page.evaluate(() => window.orgMode.now.touch)
+  say(touch > 0.6, `hand: the field feels the pointer (${touch.toFixed(2)})`)
+  await stop(page)
 
   // the graphics taken away, as a browser may do at any time
   await begin(page)

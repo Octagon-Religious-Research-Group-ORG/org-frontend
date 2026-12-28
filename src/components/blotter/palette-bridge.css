@@ -7,7 +7,7 @@
  * It applies inside .org-scheme only, so the design studies under /archive keep their own colours.
  */
 
-:root:not([data-scheme='dark']) .org-scheme {
+:root[data-scheme='light'] .org-scheme {
   /* words */
   &[class~='text-[#ece2c4]'],
   & :is([class~='text-[#ece2c4]'], [class~='text-[#f6efd9]'], [class~='text-[#f3ead0]'], [class~='text-[#f0e6d0]']),

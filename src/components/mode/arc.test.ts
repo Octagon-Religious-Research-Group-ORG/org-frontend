@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   CEILING,
+  COMING_UP,
   LENGTHS,
   PLAIN,
-  WAITING,
   breathAt,
   forceAt,
   strongest,
@@ -21,36 +21,46 @@ describe('the arc', () => {
     }
   })
 
-  it('does almost nothing for the first part', () => {
-    for (const length of seconds)
-      for (let u = 0; u <= WAITING - 0.04; u += 0.005) {
-        const force = forceAt(u * length, length)
-        expect(force.lit).toBeLessThanOrEqual(0.16)
-        expect(force.breath + force.fold + force.wild).toBe(0)
-      }
-  })
-
-  it('reaches every strength, and the height is the last to come and the first to leave', () => {
-    const at = (u: number) => forceAt(u * 900, 900)
-    for (const name of names) {
-      const highest = Math.max(
-        ...Array.from({ length: 1000 }, (_, i) => at(i / 1000)[name]),
-      )
-      expect(highest).toBeGreaterThan(0.99)
+  it('comes on in the first minute, the same for every length', () => {
+    for (const length of seconds) {
+      expect(forceAt(6, length).lit).toBeGreaterThan(0.3)
+      expect(forceAt(30, length).lit).toBeGreaterThan(0.8)
+      expect(forceAt(60, length).lit).toBeGreaterThan(0.99)
+      expect(forceAt(60, length).breath).toBeGreaterThan(0.99)
+      expect(forceAt(60, length).fold).toBeGreaterThan(0.9)
+      for (let s = 0; s <= COMING_UP; s += 5)
+        expect(forceAt(s, length)).toEqual(forceAt(s, 300))
+      for (const name of names)
+        expect(forceAt(COMING_UP, length)[name]).toBeCloseTo(1)
     }
-    expect(at(0.45)).toMatchObject({ wild: 0 })
-    expect(at(0.85)).toMatchObject({ wild: 0 })
-    expect(at(0.85).lit).toBeGreaterThan(0.5)
   })
 
-  // The flash rule, on the arc itself: the light a point can have is its strength times the ceiling.
+  it('stretches the height and the way down with the length', () => {
+    const height = (length: number) => {
+      let n = 0
+      for (let s = 0; s < length; s++) if (forceAt(s, length).wild > 0.95) n++
+      return n
+    }
+    expect(height(300)).toBeGreaterThan(80)
+    expect(height(900)).toBeGreaterThan(350)
+    expect(height(3600)).toBeGreaterThan(1500)
+    // the last to come is the first to leave, and the light is the last of all
+    const late = forceAt(780, 900)
+    expect(late.wild).toBe(0)
+    expect(late.fold).toBeLessThan(late.breath)
+    expect(late.breath).toBeLessThan(1)
+    expect(late.lit).toBeGreaterThan(0.1)
+  })
+
+  // The flash rule, on the arc itself: the light a point can have is its strength times the ceiling, so a strength
+  // may change by a tenth while the light changes by a hundredth. What moves the page keeps to half of that.
   it('never changes the light by a tenth, in any second of the shortest arc', () => {
     for (const length of seconds)
       for (let s = 0; s < length; s += 0.5)
         for (const name of names)
           expect(
             Math.abs(forceAt(s + 1, length)[name] - forceAt(s, length)[name]),
-          ).toBeLessThan(0.05)
+          ).toBeLessThan(name === 'lit' ? 0.1 : 0.05)
     expect(CEILING.words).toBeLessThan(0.03)
     expect(CEILING.page).toBeLessThan(0.1)
     expect(CEILING.room).toBeLessThanOrEqual(0.2)

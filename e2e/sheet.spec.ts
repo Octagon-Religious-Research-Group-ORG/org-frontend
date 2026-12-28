@@ -71,29 +71,53 @@ test.describe('the sheet of tabs', () => {
     await expect(page.getByText('Patchin').last()).toBeVisible()
   })
 
-  test('the dark look is kept, and is there before the page is painted', async ({ page }) => {
+  test('dark is met first; light and classic are one press away, and kept', async ({ page }) => {
+    const html = page.locator('html')
+    const ground = () => html.evaluate((el) => getComputedStyle(el).backgroundColor)
     await page.goto('/')
-    await expect(page.locator('html')).not.toHaveAttribute('data-scheme', 'dark')
-    await page.getByRole('button', { name: 'Dark look' }).click()
-    await page.goto('/beliefs', { waitUntil: 'commit' })
-    await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark')
+    expect(await ground()).toBe('rgb(11, 13, 18)')
+    await expect(page.getByRole('button', { name: 'Dark look' })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Light look' }).click()
+    await page.goto('/beliefs', { waitUntil: 'commit' })
+    await expect(html).toHaveAttribute('data-scheme', 'light')
+    expect(await ground()).toBe('rgb(241, 237, 250)')
+    await page.getByRole('button', { name: 'Classic look' }).click()
     await page.reload()
-    await expect(page.locator('html')).not.toHaveAttribute('data-scheme', 'dark')
+    await expect(html).toHaveAttribute('data-scheme', 'classic')
+    await expect(page.getByRole('button', { name: 'Classic look' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Dark look' }).click()
+    await page.reload()
+    await expect(html).toHaveAttribute('data-scheme', 'dark')
+  })
+
+  test('the classic look keeps the windows and the tabs of Community', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('org-scheme', 'classic'))
+    await page.goto('/research')
+    await page.getByRole('link', { name: /Visual Frequencies/ }).click()
+    await expect(page.getByRole('dialog', { name: /Visual Frequencies/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.goto('/community')
+    await expect(page.getByRole('tab').first()).toBeVisible()
   })
 })
 
-test('there is one light and dark button, and it never lies over the words', async ({ page }) => {
-  for (const [width, inMenu] of [[500, true], [900, true], [1280, true], [1500, false]] as const) {
+test('there is one switch, and it never lies over the words', async ({ page }) => {
+  for (const [width, inMenu] of [[390, true], [500, true], [768, true], [900, true], [1280, true], [1500, false]] as const) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/beliefs')
-    const button = page.getByRole('button', { name: 'Dark look' })
-    await expect(button).toHaveCount(1)
-    await expect(page.locator('header').getByRole('button', { name: 'Dark look' })).toHaveCount(
+    const group = page.getByRole('group', { name: 'The look of the site' })
+    await expect(group).toHaveCount(1)
+    await expect(page.locator('header').getByRole('group', { name: 'The look of the site' })).toHaveCount(
       inMenu ? 1 : 0,
     )
-    const [b, sheet] = [await button.boundingBox(), await page.locator('.sheet').boundingBox()]
-    if (!inMenu) expect(b!.x + b!.width).toBeLessThan(sheet!.x)
+    const [b, sheet] = [await group.boundingBox(), await page.locator('.sheet').boundingBox()]
+    if (inMenu) {
+      const menu = await page.locator('header').boundingBox()
+      expect(b!.x + b!.width).toBeLessThanOrEqual(width)
+      expect(b!.y).toBeGreaterThanOrEqual(menu!.y)
+      expect(b!.y + b!.height).toBeLessThanOrEqual(menu!.y + menu!.height)
+    } else expect(b!.x + b!.width).toBeLessThan(sheet!.x)
   }
 })
 

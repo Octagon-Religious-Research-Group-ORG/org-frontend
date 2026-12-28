@@ -101,7 +101,7 @@ export function createPageBody() {
     )
     if (box.height > window.innerHeight * 0.5 && inside.length && !sheet)
       inside.forEach((c) => take(c, into))
-    else into.push({ el, x: 0, y: 0, tx: 0, ty: 0, calm: 1 })
+    else into.push({ el, x: 0, y: 0, tx: 0, ty: 0, calm: 0 })
   }
 
   function gather() {
