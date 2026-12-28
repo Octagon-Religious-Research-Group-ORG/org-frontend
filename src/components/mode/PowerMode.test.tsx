@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PowerMode } from './PowerMode'
+import { WORDS } from './words'
 
 const place = vi.hoisted(() => ({ pathname: '/about' }))
 vi.mock('@tanstack/react-router', () => ({ useLocation: () => place }))
@@ -24,7 +25,7 @@ function pass(seconds: number) {
   })
 }
 
-const octagon = () => screen.getByRole('button', { name: /quiet room$/ })
+const octagon = () => screen.getByRole('button', { name: WORDS.offer })
 const begin = () => {
   fireEvent.click(octagon())
   fireEvent.click(screen.getByRole('button', { name: /^(Begin|Show)/ }))
@@ -37,6 +38,13 @@ describe('PowerMode', () => {
     now = 0
     reduced = false
     hidden = false
+    // jsdom has the element and not its methods
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false
+    }
     place.pathname = '/about'
     vi.spyOn(performance, 'now').mockImplementation(() => now)
     vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) =>
@@ -99,7 +107,7 @@ describe('PowerMode', () => {
     begin()
     pass(400)
     fireEvent.click(
-      screen.getByRole('button', { name: 'End the power-user mode' }),
+      screen.getByRole('button', { name: WORDS.end }),
     )
     expect(isOn()).toBe(false)
   })
@@ -138,6 +146,10 @@ describe('PowerMode', () => {
     expect(isOn()).toBe(true)
     expect(frames).toHaveLength(0)
     expect(window.orgMode?.now.length).toBe(0)
+    // nothing was running, so nothing is said about ending it
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(isOn()).toBe(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('opens the quiet room, and any key brings the page back with the arc still running', () => {
@@ -163,17 +175,96 @@ describe('PowerMode', () => {
     expect(window.orgMode?.now.arc).toBeCloseTo(50, 0)
   })
 
-  it('leaves the plain page after a quiet room without an arc, and Escape ends both', () => {
+  it('goes on after a quiet room that was opened by itself, and comes down by itself', () => {
     render(<PowerMode />)
+    fireEvent.click(octagon())
+    fireEvent.click(screen.getByRole('radio', { name: '5' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quiet room' }))
+    pass(20)
+    const inside = window.orgMode!.now.force
+    fireEvent.click(screen.getByRole('dialog', { name: 'Quiet room' }))
+    expect(isOn()).toBe(true)
+    expect(window.orgMode?.now.arc).toBeCloseTo(20, 0)
+    // nothing of its light is lost at the door
+    expect(window.orgMode!.now.force.lit).toBeCloseTo(inside.lit, 1)
+    expect(window.orgMode!.now.force.fold).toBeCloseTo(inside.fold, 1)
+    pass(290)
+    expect(isOn()).toBe(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe(WORDS.passed)
+  })
+
+  it('comes down after the room too, when the arc has passed inside it', () => {
+    render(<PowerMode />)
+    fireEvent.click(octagon())
+    fireEvent.click(screen.getByRole('radio', { name: '5' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quiet room' }))
+    pass(400)
+    fireEvent.keyDown(document.body, { key: 'a' })
+    expect(isOn()).toBe(true)
+    pass(10)
+    expect(window.orgMode!.now.force.lit).toBeGreaterThan(0.1)
+    pass(16)
+    expect(isOn()).toBe(false)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('leaves the page itself untouched after the room', () => {
+    render(
+      <>
+        <main data-testid="page" />
+        <PowerMode />
+      </>,
+      { container: document.body },
+    )
     fireEvent.click(octagon())
     fireEvent.click(screen.getByRole('button', { name: 'Quiet room' }))
     pass(20)
-    fireEvent.click(screen.getByRole('dialog', { name: 'Quiet room' }))
-    expect(isOn()).toBe(false)
+    expect(screen.getByTestId('page').style.opacity).toBe('0')
+    fireEvent.keyDown(document.body, { key: 'a' })
+    pass(2)
+    expect(Number(screen.getByTestId('page').style.opacity)).toBeGreaterThan(0.5)
+    pass(5)
+    expect(screen.getByTestId('page').style.opacity).toBe('')
+  })
+
+  it('says a word when it is ended early, and only then', () => {
+    render(<PowerMode />)
+    const word = () => screen.queryByRole('dialog', { name: WORDS.early.title })
+    expect(word()).toBeNull()
+    begin()
+    pass(60)
+    fireEvent.click(screen.getByRole('button', { name: WORDS.end }))
+    expect(word()).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: WORDS.early.close }))
+    expect(word()).toBeNull()
+    // a second time as well
+    begin()
+    expect(word()).toBeNull()
+    pass(60)
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false)
+    expect(word()).toBeTruthy()
+    // four sentences at most, the heading counted
+    const { title, text } = WORDS.early
+    expect(`${title}. ${text}`.match(/[.!?](\s|$)/g)?.length).toBeLessThan(5)
+  })
+
+  it('stays in the room when the button was held and drawn across it', () => {
+    render(<PowerMode />)
+    fireEvent.click(octagon())
+    fireEvent.click(screen.getByRole('button', { name: 'Quiet room' }))
+    const room = screen.getByRole('dialog', { name: 'Quiet room' })
+    fireEvent.pointerDown(room, { clientX: 100, clientY: 100 })
+    fireEvent.click(room, { clientX: 300, clientY: 140 })
+    expect(screen.queryByRole('dialog', { name: 'Quiet room' })).toBeTruthy()
+  })
+
+  it('Escape ends the quiet room and the arc together', () => {
+    render(<PowerMode />)
     begin()
     fireEvent.click(screen.getByRole('button', { name: 'Quiet room' }))
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Quiet room' })).toBeNull()
     expect(isOn()).toBe(false)
   })
 

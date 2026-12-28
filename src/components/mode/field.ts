@@ -1,5 +1,6 @@
 import { CEILING, PAPER } from './arc'
 import type { Force } from './arc'
+import type { HandLook } from './hand'
 
 /**
  * The field: ORG's octagon as light, eight-fold everywhere, in the eight tones of its sectors. Nested octagons
@@ -16,6 +17,8 @@ const VERTEX =
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 size, lean;
+uniform vec2 wake[4];    // the hand, and three points that follow it
+uniform float touch;     // how much of the hand is there
 uniform vec4 force;      // lit, breath, fold, wild
 uniform vec4 words;      // the column of words: left, right, how soft its edge is, 1 if there is one
 uniform float time, travel, room, ink;
@@ -44,9 +47,26 @@ float line(float d, float px, float wide) {   // d and px in the same units
   return exp(-x * x / (2. * wide * wide)) + .15 * exp(-x / (wide * 6.));
 }
 
+// The hand in the field: what is near is drawn along with it, stirred a little, and opens under it. It moves the
+// figure only; how bright a point may be is decided at the end, as everywhere.
+vec2 swim(vec2 q) {
+  for (int i = 0; i < 3; i++) {
+    vec2 pull = wake[i] - wake[i + 1];
+    vec2 d = q - wake[i + 1];
+    float w = touch * exp(-dot(d, d) * 3.2);
+    q -= pull * w * .5;
+    q = wake[i + 1] + turn(1.4 * w * (pull.x * d.y - pull.y * d.x)) * (q - wake[i + 1]);
+  }
+  vec2 d = q - wake[0];
+  return q - d * .34 * touch * exp(-dot(d, d) * 2.6);
+}
+
 void main() {
   float unit = 2. / min(size.x, size.y);
-  vec2 q = (gl_FragCoord.xy - .5 * size) * unit - lean * .08;
+  vec2 q = (gl_FragCoord.xy - .5 * size) * unit;
+  vec2 hand = q - wake[0];
+  float near = touch * exp(-dot(hand, hand) * 4.);
+  q = swim(q) - lean * .20;
   float lit = force.x, fold = force.z, wild = force.w;
   float far = length(q);
   vec3 light = vec3(0.);
@@ -58,7 +78,7 @@ void main() {
     float scale = exp(mix(1.5, -1.1, depth));
     float spin = fold * (time * .012 * (mod(k, 2.) * 2. - 1.));
     float bend = wild * .5 * sin(time * .10 - far * 1.5 + k * 1.6);
-    vec2 p = turn(spin + bend) * (q + lean * .06 * depth) * scale;
+    vec2 p = turn(spin + bend) * (q - lean * .24 * depth) * scale;
     p *= 1. + .05 * force.y * sin(time * .55 - far * 1.4 + k);
     float px = unit * scale;
     float wide = 1. + 1.8 * depth;
@@ -89,8 +109,8 @@ void main() {
       sum += fold * glow * .8;
       sum += fold * .06 * smoothstep(.0, 1., .5 + .5 * sin(length(v) * 1.6 - time * .2));
     }
-    vec3 hue = tone(angle - time * .004 * fold + rim * .10 * fold + hueShift * (1. + wild) + k * .125 * fold);
-    light += shown * hue * sum;
+    vec3 hue = tone(angle - time * .004 * fold + rim * .10 * fold + hueShift * (1. + wild) + k * .125 * fold + near * .10);
+    light += shown * hue * sum * (1. + .5 * near);
   }
   // the light at the middle, and a breath of each sector's own tone behind everything
   light += tone(atan(q.x, q.y) / (2. * PI)) * (.03 + .05 * lit) * exp(-far * .7);
@@ -127,7 +147,7 @@ export type Look = {
   time: number
   travel: number
   room: number
-  lean: { x: number; y: number }
+  hand: HandLook
   /** The page's own ground, red, green and blue from 0 to 255. */
   ground: [number, number, number]
   /** Where the words stand across the window, in CSS pixels; null where there are none. */
@@ -137,6 +157,8 @@ export type Look = {
 const NAMES = [
   'size',
   'lean',
+  'wake',
+  'touch',
   'force',
   'words',
   'time',
@@ -223,10 +245,15 @@ export function createField(onLost: () => void): Field | null {
       canvas.height = Math.max(1, Math.round(box.h * ratio * kept))
       gl.viewport(0, 0, canvas.width, canvas.height)
     },
-    draw({ force, time, travel, room, lean, words, ground }) {
+    draw({ force, time, travel, room, hand, words, ground }) {
       const px = canvas.width / Math.max(1, window.innerWidth)
       gl.uniform2f(at.size, canvas.width, canvas.height)
-      gl.uniform2f(at.lean, lean.x, -lean.y)
+      gl.uniform2f(at.lean, hand.lean.x, hand.lean.y)
+      gl.uniform2fv(
+        at.wake,
+        hand.wake.flatMap((p) => [p.x, p.y]),
+      )
+      gl.uniform1f(at.touch, hand.touch)
       gl.uniform4f(at.force, force.lit, force.breath, force.fold, force.wild)
       gl.uniform4f(
         at.words,
