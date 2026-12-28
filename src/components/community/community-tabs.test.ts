@@ -65,7 +65,9 @@ describe("a partner's form", () => {
       .join('\n') ?? ''
 
   it('stands with that partner, and How to join sends nobody to it', () => {
-    expect(texts('joining')).toMatch(/How To Join\?/)
+    expect(texts('joining')).toMatch(
+      /^How To Join\? See \[Membership\]\(https:\/\/www\.icloud\.com\/pages\//,
+    )
     expect(texts('joining')).not.toMatch(/forms\.gle|docs\.google/)
     expect(texts('organizations')).toMatch(
       /\[Entheo Community Membership Application\]\(https:\/\/forms\.gle\//,
