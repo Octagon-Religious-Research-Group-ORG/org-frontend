@@ -1,7 +1,8 @@
 /*
  * ORG's site as one sheet of blotter paper.
  *
- *   tokens   the two schemes, light (the one everyone meets first) and dark (kept as a choice)
+ *   tokens   the three looks: dark (the one everyone meets first, and what stands without a script), light, and
+ *            classic, the site as it looked before December 2026 (its own section, at the end)
  *   ground   the printed sheet behind every page: eight colours of light, and the perforation
  *   sheet    a page's sections as tabs, joined along their perforations
  *   tab-sheet  a tab torn off to be read: a native <dialog>
@@ -12,7 +13,7 @@
 /* ---- tokens ------------------------------------------------------------ */
 
 :root {
-  /* The eight wedges, from the top, clockwise. The same in both schemes. */
+  /* The eight wedges, from the top, clockwise. The same in every look. */
   --w1: #5a43f0;
   --w2: #9a4dff;
   --w3: #d04ce8;
@@ -22,35 +23,6 @@
   --w7: #6fd84a;
   --w8: #3ccfe0;
 
-  color-scheme: light;
-  --ground: #f1edfa;
-  --ground-light: 36%;
-  --core: rgba(250, 247, 255, 0.88);
-  --ring: rgba(107, 79, 160, 0.2);
-  --paper: #f8f5fd;
-  --tab: rgba(248, 245, 253, 0.8);
-  --tab-wash: 20%;
-  --ink: #221d33;
-  --ink-soft: #3b3254;
-  --ink-mute: #4c416a;
-  --ink-violet: #4a22a8;
-  --ink-green: #065443;
-  --ink-rust: #7a3208;
-  --rule: rgba(42, 31, 82, 0.2);
-  --rule-strong: rgba(42, 31, 82, 0.42);
-  --slit: rgba(42, 31, 82, 0.42);
-  --slit-edge: rgba(255, 255, 255, 0.85);
-  --nav: rgba(243, 239, 252, 0.62);
-  --nav-label: rgba(248, 245, 253, 0.92);
-  --nav-art: 0.72;
-  --nav-art-on: 1;
-  --nav-on: #2a1f52;
-  --nav-on-ink: #f5f3fa;
-  --perf-seam: rgba(42, 31, 82, 0.6);
-  --veil: rgba(42, 31, 82, 0.5);
-}
-
-:root[data-scheme='dark'] {
   color-scheme: dark;
   --ground: #0b0d12;
   --ground-light: 11%;
@@ -77,6 +49,35 @@
   --nav-on-ink: #221d33;
   --perf-seam: rgba(236, 226, 196, 0.9);
   --veil: rgba(5, 5, 10, 0.72);
+}
+
+:root[data-scheme='light'] {
+  color-scheme: light;
+  --ground: #f1edfa;
+  --ground-light: 36%;
+  --core: rgba(250, 247, 255, 0.88);
+  --ring: rgba(107, 79, 160, 0.2);
+  --paper: #f8f5fd;
+  --tab: rgba(248, 245, 253, 0.8);
+  --tab-wash: 20%;
+  --ink: #221d33;
+  --ink-soft: #3b3254;
+  --ink-mute: #4c416a;
+  --ink-violet: #4a22a8;
+  --ink-green: #065443;
+  --ink-rust: #7a3208;
+  --rule: rgba(42, 31, 82, 0.2);
+  --rule-strong: rgba(42, 31, 82, 0.42);
+  --slit: rgba(42, 31, 82, 0.42);
+  --slit-edge: rgba(255, 255, 255, 0.85);
+  --nav: rgba(243, 239, 252, 0.62);
+  --nav-label: rgba(248, 245, 253, 0.92);
+  --nav-art: 0.72;
+  --nav-art-on: 1;
+  --nav-on: #2a1f52;
+  --nav-on-ink: #f5f3fa;
+  --perf-seam: rgba(42, 31, 82, 0.6);
+  --veil: rgba(42, 31, 82, 0.5);
 }
 
 html {
@@ -119,7 +120,7 @@ html {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23fff' stroke-opacity='.8' d='M0 1.5h72M1.5 0v72'/%3E%3Cpath stroke='%232a1f52' stroke-opacity='.2' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23ece2c4' stroke-opacity='.075' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
   background-position: 50% 0;
 }
 
@@ -134,8 +135,8 @@ html {
   );
 }
 
-:root[data-scheme='dark'] .blotter-ground::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23ece2c4' stroke-opacity='.075' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
+:root[data-scheme='light'] .blotter-ground::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke-dasharray='14 4'%3E%3Cpath stroke='%23fff' stroke-opacity='.8' d='M0 1.5h72M1.5 0v72'/%3E%3Cpath stroke='%232a1f52' stroke-opacity='.2' d='M0 .5h72M.5 0v72'/%3E%3C/svg%3E");
 }
 
 .blotter-ground svg {
@@ -563,7 +564,7 @@ html {
 
 @media print {
   :root,
-  :root[data-scheme='dark'] {
+  :root[data-scheme] {
     --ground: #fff;
     --paper: #fff;
     --tab: #fff;
@@ -598,27 +599,53 @@ html {
   }
 }
 
-/* ---- the choice of scheme ----------------------------------------------- */
+/* ---- the choice of look -------------------------------------------------- */
 
 .scheme-switch {
   position: fixed;
   bottom: 20px;
   left: 20px;
   z-index: 30;
-  display: inline-flex;
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.scheme-switch button {
+  display: flex;
   min-width: 44px;
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--rule-strong);
-  background: var(--paper);
-  color: var(--ink);
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-mute);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
-/* Beside the page there is room for its name; over the page the picture alone keeps out of the way. */
+.scheme-switch button:hover {
+  color: var(--ink-violet);
+}
+
+.scheme-switch button:focus-visible {
+  outline-color: var(--ink-violet);
+  outline-offset: -3px;
+}
+
+/* The one that is on. Dark is also what stands when nothing was chosen. */
+:root:not([data-scheme]) .scheme-switch [data-look='dark'],
+:root[data-scheme='dark'] .scheme-switch [data-look='dark'],
+:root[data-scheme='light'] .scheme-switch [data-look='light'],
+:root[data-scheme='classic'] .scheme-switch [data-look='classic'] {
+  background: var(--nav-on);
+  color: var(--nav-on-ink);
+}
+
+/* Beside the page there is room for the names; over the page the pictures alone keep out of the way. */
 .scheme-switch em {
   position: absolute;
   width: 1px;
@@ -629,8 +656,15 @@ html {
   white-space: nowrap;
 }
 
+@media (min-width: 768px) {
+  .scheme-switch { flex-direction: column; }
+}
+
 @media (min-width: 1500px) {
-  .scheme-switch { padding: 0 14px; }
+  .scheme-switch button {
+    justify-content: flex-start;
+    padding: 0 16px 0 12px;
+  }
   .scheme-switch em {
     position: static;
     width: auto;
@@ -652,12 +686,16 @@ html {
     left: auto;
     translate: 0 -50%;
   }
+  /* three in the height of the menu bar, which is about a hundred pixels at its narrowest */
+  .scheme-switch-nav button { min-height: 32px; }
 }
 
 @media (max-width: 1399.98px) {
   :root:has(.scheme-switch-nav) .scheme-switch:not(.scheme-switch-nav) {
     display: none;
   }
+  /* the home page has no menu: below its sheet there is room for the switch and the octagon */
+  .sheet-page:not(:has(.scheme-switch-nav)) > main { padding-bottom: 84px; }
 }
 
 @media (min-width: 1400px) {
@@ -666,18 +704,98 @@ html {
   }
 }
 
-.scheme-switch:hover {
-  border-color: var(--ink-violet);
-  color: var(--ink-violet);
-}
+/* ---- classic ------------------------------------------------------------- */
 
-.scheme-switch > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
+/*
+ * The site as it looked before December 2026: a plain dark page, thin capitals, gold, each page's own accent, and
+ * its sections one under another. Only the look: the same sections open in the same windows, and the tabs, the
+ * calendar, the search and the power mode are all here. To take it away: this section, and 'classic' in scheme.ts.
+ */
+:root[data-scheme='classic'] {
+  --ground-light: 0%;
+  --core: transparent;
+  --ring: rgba(232, 224, 206, 0.13);
+  --paper: #0f1217;
+  --tab: rgba(236, 226, 196, 0.045);
+  --tab-wash: 0%;
+  --ink: #f3ead0;
+  --ink-violet: #e2bd65;
+  --rule: rgba(236, 226, 196, 0.12);
+  --slit: transparent;
+  --nav-art: 0.2;
+  --nav-art-on: 0.4;
+  --nav-on-ink: #0b0d12;
 
-:root:not([data-scheme='dark']) .scheme-switch > .to-light,
-:root[data-scheme='dark'] .scheme-switch > .to-dark {
-  display: none;
+  /* the old pages' accents, by the turn each page gives its ground */
+  & .sheet-page { --accent: #d4a24a; }
+  & .sheet-page:has(> .blotter-ground[data-turn='1']) { --accent: #78aea2; }
+  & .sheet-page:has(> .blotter-ground[data-turn='2']) { --accent: #e2bd65; }
+  & .sheet-page:has(> .blotter-ground[data-turn='3']) { --accent: #c98b63; }
+  & .sheet-page:has(> .blotter-ground[data-turn='4']) { --accent: #8da8dc; }
+  & .sheet-page:has(> .blotter-ground[data-turn='5']) { --accent: #d6d0c2; }
+  & .sheet-page:has(> .blotter-ground[data-turn='6']) { --accent: #c99bdd; }
+  & .sheet-page:has(> .blotter-ground[data-turn='7']) { --accent: #9dcf83; }
+
+  & .blotter-ground {
+    background:
+      radial-gradient(70% 55% at 50% 0%, color-mix(in srgb, var(--accent, #d4a24a) 14%, transparent), transparent 62%),
+      radial-gradient(60% 80% at 100% 30%, rgba(120, 174, 162, 0.08), transparent 60%),
+      var(--ground);
+  }
+  & .blotter-ground::after { content: none; }
+  & .blotter-ground svg { display: none; }
+
+  & .sheet-page h1 {
+    color: #f6efd9;
+    font-weight: 100;
+  }
+
+  /* one section under another, with a line at its side */
+  & .sheet {
+    max-width: 860px;
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-block: 32px;
+    border-block: 1px solid var(--rule);
+  }
+  & .tab {
+    border-left: 2px solid var(--accent, var(--ink-violet));
+    background: var(--tab);
+  }
+  & .tab-face {
+    height: auto;
+    gap: 10px;
+    padding: 18px 20px;
+  }
+  & .tab-face:has(.tab-mark > span:not(:empty)) {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  & .tab-face > :not(.tab-mark) { grid-column: 2; }
+  /* the number alone, without the octagon */
+  & .tab-mark {
+    display: inline;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    background: none;
+  }
+  & .tab-mark > span {
+    display: inline;
+    background: none;
+    color: var(--accent, var(--ink-violet));
+    font-size: 16px;
+    font-weight: 300;
+  }
+  & .tab-mark:has(> span:empty) { display: none; }
+  & .tab-title { font-size: 18px; line-height: 1.6; }
+  & .tab-peels::after { content: none; }
+  & .tab-sheet[open] {
+    border: 1px solid var(--rule-strong);
+    border-left: 2px solid var(--accent, var(--ink-violet));
+    background: var(--paper);
+  }
 }

@@ -1,7 +1,8 @@
-import { PLAIN, ROOM, STILL, breathAt, ease, forceAt, strongest } from './arc'
+import { EBB, PLAIN, ROOM, STILL, breathAt, ease, forceAt, strongest } from './arc'
 import type { Force } from './arc'
 import { createField, isLight } from './field'
 import type { Field, Look } from './field'
+import { createHand } from './hand'
 import { createPace } from './pace'
 import { createPageBody } from './page'
 import type { PageBody } from './page'
@@ -17,18 +18,39 @@ export type ModeState = {
   room: boolean
   /** A device that asks for less motion gets one still picture. */
   still: boolean
-  /** The last arc came to its end by itself. */
-  passed: boolean
+  /** How the last arc ended: by itself, or early because the visitor ended it. */
+  ended: 'passed' | 'early' | null
 }
 
-const OFF: ModeState = { on: false, room: false, still: false, passed: false }
+const OFF: ModeState = { on: false, room: false, still: false, ended: null }
 const ROOT = 'org-mode'
 /** Seconds in which the quiet room's light comes up. */
 const ROOM_RISE = 12
+/**
+ * Seconds in which the page goes into the room's dark, and in which it comes back. A light page has more light to
+ * lose, and would otherwise be put out like a lamp and burst in again.
+ */
+const AWAY = { light: 34, dark: 8 }
+const BACK = { light: 16, dark: 9 }
+/** Seconds in which the room's brighter light sinks to what words can be read on. */
+const SINK = { light: 15, dark: 5 }
+/** Behind a light page the field comes back only after that, in so many seconds. */
+const AFTER = 8
 /** Someone who comes back after this long meets the plain page. */
 const LONG_AWAY = 30 * 60 * 1000
 /** The site's dark ground; the quiet room is always dark. */
 const DARK: Look['ground'] = [11, 13, 18]
+/** The screen's own curve: with it the light changes by the same amount every second. */
+const EVEN = 1 / 2.2
+
+/** How much of the room's field lies over a light page that is `there` from 0 to 1, for an even change of light. */
+function laid(there: number) {
+  // the page's light and the field's, as the screen counts them
+  const page = 0.945
+  const sky = 0.3
+  const now = sky ** 2.2 + (page ** 2.2 - sky ** 2.2) * there
+  return (page - now ** EVEN) / (page - sky)
+}
 const REBUILD = [400, 1500, 4000]
 
 export type Engine = ReturnType<typeof createEngine>
@@ -55,7 +77,12 @@ export function createEngine(
   let travel = 0.1
   let force: Force = PLAIN
   let page: Look['ground'] = DARK
-  const lean = { x: 0, y: 0, tx: 0, ty: 0 }
+  const hand = createHand()
+  let gone = 0 // how far the page has gone into the room's dark, 0 to 1
+  let out = Infinity // seconds since the room was left
+  let had = 0 // how much of the room's own light was there then
+  let bare = 0 // how much of the page's own ground has given way to the field, 0 to 1
+  let since = Infinity // seconds since a light page was wholly back
 
   let frame = 0
   let last = 0
@@ -118,11 +145,37 @@ export function createEngine(
   }
 
   function show() {
-    const words = state.room ? null : (body?.words ?? null)
-    const room = state.room ? ease(roomFor, 0, ROOM_RISE) : 0
-    const under = state.room ? DARK : page
-    field?.draw({ force, time, travel, room, lean, words, ground: under })
+    const over = isLight(page) && (state.room || gone > 0)
+    const words = state.room || over ? null : (body?.words ?? null)
+    const sinking = SINK[isLight(page) ? 'light' : 'dark']
+    const room = Math.max(
+      state.room ? ease(roomFor, 0, ROOM_RISE) : 0,
+      had * (1 - ease(out, 0, sinking)),
+    )
+    const under = state.room || over ? DARK : page
+    field?.draw({
+      force,
+      time,
+      travel,
+      room,
+      hand: hand.look,
+      words,
+      ground: under,
+    })
     if (ground) ground.style.opacity = String(force.lit)
+    cover(over)
+  }
+
+  // A dark page fades from in front of the field, which goes on behind it all the while. Over a light page the
+  // field itself, in its own dark, is laid and lifted.
+  function cover(over: boolean) {
+    const sky = field?.canvas ?? ground
+    sky?.classList.toggle('org-mode-over', over)
+    if (over) sky?.style.setProperty('opacity', String(laid(1 - gone)))
+    else if (field) sky?.style.removeProperty('opacity')
+    for (const el of others())
+      if (over || gone === 0) el.style.removeProperty('opacity')
+      else el.style.opacity = String((1 - gone) ** EVEN)
   }
 
   // The page may be light or dark, and the visitor may change it on the way.
@@ -137,7 +190,7 @@ export function createEngine(
 
   function marks() {
     readGround()
-    root.style.setProperty('--org-mode-lit', force.lit.toFixed(3))
+    root.style.setProperty('--org-mode-lit', bare.toFixed(3))
     root.style.setProperty('--org-mode-fold', force.fold.toFixed(3))
     root.style.setProperty(
       '--org-mode-hue',
@@ -153,41 +206,55 @@ export function createEngine(
 
   function reckon() {
     const running = length ? forceAt(arc, length) : PLAIN
-    force = state.room
-      ? strongest(running, ROOM, ease(roomFor, 0, ROOM_RISE))
-      : running
+    force = strongest(running, ROOM, share())
+    if (!state.room && gone === 0 && since < AFTER)
+      force = { ...force, lit: force.lit * ease(since, 0, AFTER) }
+  }
+
+  /** How much of the quiet room's own light is there: it comes in the room, and ebbs after it. */
+  function share() {
+    return Math.max(
+      state.room ? ease(roomFor, 0, ROOM_RISE) : 0,
+      had * (1 - ease(out, 0, EBB)),
+    )
   }
 
   function tick(now: number) {
     frame = requestAnimationFrame(tick)
     const gap = now - last
-    // while almost nothing is there, a few frames a second are enough
-    const waiting = !state.room && force.lit < 0.17 && force.breath === 0
-    const rate = waiting ? 12 : pace.look.rate
-    if (gap < 1000 / rate - 4) return
+    if (gap < 1000 / pace.look.rate - 4) return
     last = now
-    if (waiting) pace.settle()
-    else if (pace.frame(gap)) field?.fit(pace.look.scale)
+    if (pace.frame(gap)) field?.fit(pace.look.scale)
 
     // the arc keeps the clock's time; the movement never takes a long step
     const passed = Math.min(gap, 1000) / 1000
     const dt = Math.min(gap, 90) / 1000
     if (length) arc += passed
     if (state.room) roomFor += passed
+    out += passed
+    const kind = isLight(page) ? 'light' : 'dark'
+    since += passed
+    if (state.room) gone = Math.min(1, gone + passed / AWAY[kind])
+    else if (gone > 0) {
+      gone = Math.max(0, gone - passed / BACK[kind])
+      if (gone === 0 && kind === 'light') since = 0
+    }
+    // The arc is over: in the quiet room its gentle light stays, and after the room it ebbs before the end.
     if (length && arc >= length) {
       length = arc = 0
-      if (state.room) set({ on: false, passed: true })
-      else {
-        end(true)
-        return
-      }
+      if (state.room) set({ on: false, ended: 'passed' })
+    }
+    if (!length && !state.room && out >= EBB) {
+      end('passed')
+      return
     }
     reckon()
     time += dt * (0.5 + 0.7 * force.wild)
     travel += dt * (0.0035 + 0.006 * force.fold + 0.006 * force.wild)
-    const soft = 1 - Math.exp(-dt / 0.9)
-    lean.x += (lean.tx - lean.x) * soft
-    lean.y += (lean.ty - lean.y) * soft
+    hand.step(dt)
+    // While the field lies over a light page there is none behind it, and the page's own ground comes back, slowly.
+    const due = kind === 'light' && (state.room || gone > 0) ? 0 : force.lit
+    bare += Math.min(0.12 * passed, Math.max(-0.12 * passed, due - bare))
     show()
     if (!state.room) body?.move(dt, force)
     if (pacer) {
@@ -246,9 +313,12 @@ export function createEngine(
     const still = calm.matches
     length = still ? 0 : minutes * 60
     arc = 0
-    set({ on: true, still, passed: false })
+    out = Infinity
+    had = 0
+    set({ on: true, still, ended: null })
     if (still) force = STILL
     else reckon()
+    bare = force.lit
     marks()
     show()
     run()
@@ -256,9 +326,14 @@ export function createEngine(
   }
 
   /** Ends everything at once: the plain page, as it was. */
-  function end(passed = false) {
+  function end(how: ModeState['ended'] = null) {
     if (!state.on && !state.room) return
     if (state.room) closeRoom()
+    lift()
+    gone = bare = 0
+    cover(false)
+    out = since = Infinity
+    had = 0
     pause()
     clearTimeout(rebuild)
     length = arc = 0
@@ -273,31 +348,43 @@ export function createEngine(
       root.style.removeProperty(`--${ROOT}-${name}`)
     void lock?.release()
     lock = null
-    set({ ...OFF, passed })
+    set({ ...OFF, ended: how })
   }
 
-  function others(): Array<Element> {
+  /** The visitor ends it. True when something was running that had not come down yet. */
+  function stop(): boolean {
+    const early = length > 0
+    end(early ? 'early' : state.still ? null : 'passed')
+    return early
+  }
+
+  function others(): Array<HTMLElement> {
     return [...document.body.children].filter(
-      (el) => !el.contains(host) && !el.matches('script, style'),
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement &&
+        !el.contains(host) &&
+        !el.matches('script, style'),
     )
   }
 
-  function openRoom() {
+  /** Opens the quiet room. With nothing running an arc begins too, so that leaving the room is not the end of it. */
+  function openRoom(minutes: number) {
     if (state.room) return
     back = {
       x: window.scrollX,
       y: window.scrollY,
       focus: document.activeElement,
     }
+    if (!state.on && !calm.matches) begin(minutes)
     prepare()
     roomFor = 0
     others().forEach((el) => el.setAttribute('inert', ''))
-    set({ room: true, still: calm.matches, passed: false })
-    // only what is there now: a canvas built later in the room must not let the page through
-    ;(field?.canvas ?? ground)?.classList.add('org-mode-dusk')
+    set({ room: true, still: calm.matches, ended: null })
     if (state.still) {
       force = STILL
       roomFor = ROOM_RISE
+      gone = 1
+      bare = 1
     } else reckon()
     marks()
     show()
@@ -317,8 +404,9 @@ export function createEngine(
 
   function closeRoom() {
     others().forEach((el) => el.removeAttribute('inert'))
+    had = share()
+    out = 0
     set({ room: false })
-    ;(field?.canvas ?? ground)?.classList.remove('org-mode-dusk')
     if (filled && document.fullscreenElement)
       document
         .exitFullscreen()
@@ -326,16 +414,32 @@ export function createEngine(
         .catch(() => undefined)
     filled = false
     putBack()
-    dawn()
   }
 
-  // The page is back at once; the dark of the room lifts from it in ten seconds, so that a light page does not burst in.
-  function dawn() {
-    if (calm.matches || !isLight(page)) return
+  // Ended in the dark of the room: the page is there at once, and the dark lifts from it as evenly as it does for
+  // someone who walks out. A veil of its own, because the mode itself leaves nothing running.
+  function lift() {
+    if (calm.matches || gone === 0) return
+    const seconds = isLight(page) ? BACK.light : BACK.dark
     const veil = document.createElement('div')
     veil.className = 'org-mode-dawn'
+    // the last picture, no longer moving: a plain dark in its place would put its light out all at once
+    show()
+    const picture = document.createElement('canvas')
+    picture.width = 640
+    picture.height = Math.round((640 * window.innerHeight) / window.innerWidth)
+    const pen = field && picture.getContext('2d')
+    if (field) pen?.drawImage(field.canvas, 0, 0, picture.width, picture.height)
     veil.addEventListener('animationend', () => veil.remove())
-    setTimeout(() => veil.remove(), 10500)
+    setTimeout(() => veil.remove(), seconds * 1000 + 500)
+    // read by the veil, and by the window that opens over it (mode.css)
+    const { style } = host.parentElement ?? host
+    style.setProperty('--org-mode-lift', `${seconds}s`)
+    style.setProperty(
+      '--org-mode-last',
+      pen ? `url(${picture.toDataURL('image/jpeg', 0.8)})` : 'none',
+    )
+    style.setProperty('--org-mode-from', `${(gone - 1) * seconds}s`)
     host.append(veil)
   }
 
@@ -343,17 +447,20 @@ export function createEngine(
     window.scrollTo({ left: back.x, top: back.y, behavior: 'instant' })
   }
 
-  /** Back to the page exactly where it was; an arc that is running goes on. */
+  /** Back to the page exactly where it was. What is running goes on from where it is, and comes down by itself. */
   function leaveRoom() {
     if (!state.room) return
-    if (!state.on) {
-      end(state.passed)
-    } else {
+    if (state.still && !state.on) end()
+    else {
+      if (state.still) gone = 0
+      else set({ on: true, ended: null })
       closeRoom()
-      reckon()
       if (state.still) force = STILL
+      else reckon()
+      marks()
       body?.gather()
       show()
+      run()
     }
     const { focus } = back
     if (focus instanceof HTMLElement && focus.isConnected)
@@ -364,7 +471,8 @@ export function createEngine(
 
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
-      end()
+      // the same press must not close the window that opens now
+      if (stop()) event.preventDefault()
       return
     }
     if (!state.room || event.repeat) return
@@ -377,12 +485,13 @@ export function createEngine(
     event.stopPropagation()
     leaveRoom()
   }
-  // In full screen the browser keeps Escape for itself, and this is all the page hears of it.
+  // In full screen the browser keeps Escape for itself, and this is all the page hears of it. On a phone there is no
+  // Escape: there it was the way back, and the way back goes on.
   const onFull = () => {
     if (document.fullscreenElement || !filled || !state.room) return
     filled = false
-    if (document.hidden) leaveRoom()
-    else end()
+    if (document.hidden || light.matches) leaveRoom()
+    else stop()
   }
   const onHide = () => {
     if (!state.on && !state.room) return
@@ -402,22 +511,37 @@ export function createEngine(
     body?.gather()
     show()
   }
-  const onLean = (event: PointerEvent) => {
-    lean.tx = (event.clientX / window.innerWidth) * 2 - 1
-    lean.ty = (event.clientY / window.innerHeight) * 2 - 1
+  const onHand = (event: PointerEvent) =>
+    hand.to(
+      event.clientX,
+      event.clientY,
+      window.innerWidth,
+      window.innerHeight,
+    )
+  // A finger that scrolls the page sends no pointer events, only touches: the field feels it all the same.
+  const onFinger = (event: TouchEvent) => {
+    const { clientX, clientY } = event.touches[0]
+    hand.to(clientX, clientY, window.innerWidth, window.innerHeight)
   }
+  const onLift = () => hand.lift()
   const onCalm = () => end()
 
   window.addEventListener('keydown', onKey, true)
   window.addEventListener('resize', onSize)
   document.addEventListener('fullscreenchange', onFull)
   document.addEventListener('visibilitychange', onHide)
-  document.addEventListener('pointermove', onLean, { passive: true })
+  document.addEventListener('pointermove', onHand, { passive: true })
+  document.addEventListener('touchstart', onFinger, { passive: true })
+  document.addEventListener('touchmove', onFinger, { passive: true })
+  document.addEventListener('touchend', onLift)
+  document.addEventListener('touchcancel', onLift)
+  root.addEventListener('pointerleave', onLift)
   calm.addEventListener('change', onCalm)
 
   return {
     begin,
-    end: () => end(),
+    /** The octagon: ends everything at once. */
+    end: () => void stop(),
     openRoom,
     leaveRoom,
     /** The octagon that follows the slow breath, while it is shown. */
@@ -429,12 +553,20 @@ export function createEngine(
     },
     /** Where the arc is, in seconds, and what is there: for the tests and check-mode-light.mjs. */
     get now() {
-      return { arc, length, force, level: pace.level, room: state.room }
+      return {
+        arc,
+        length,
+        force,
+        level: pace.level,
+        room: state.room,
+        touch: hand.look.touch,
+      }
     },
     jump(seconds: number) {
       if (!length) return
       arc = Math.min(length - 0.01, Math.max(0, seconds))
       reckon()
+      bare = force.lit
       marks()
       show()
     },
@@ -444,7 +576,12 @@ export function createEngine(
       window.removeEventListener('resize', onSize)
       document.removeEventListener('fullscreenchange', onFull)
       document.removeEventListener('visibilitychange', onHide)
-      document.removeEventListener('pointermove', onLean)
+      document.removeEventListener('pointermove', onHand)
+      document.removeEventListener('touchstart', onFinger)
+      document.removeEventListener('touchmove', onFinger)
+      document.removeEventListener('touchend', onLift)
+      document.removeEventListener('touchcancel', onLift)
+      root.removeEventListener('pointerleave', onLift)
       calm.removeEventListener('change', onCalm)
     },
   }
