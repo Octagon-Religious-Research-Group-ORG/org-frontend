@@ -395,10 +395,12 @@ export function PowerMode() {
             >
               <Octagon on={active} />
             </button>
-            {active ? (
+            {/* while the line fades its neighbour keeps its place, or the line would jump aside */}
+            {active || (going && said) ? (
               <button
                 type="button"
                 className="org-mode-quiet-button"
+                style={active ? undefined : { visibility: 'hidden' }}
                 onClick={enterRoom}
               >
                 {WORDS.room}
