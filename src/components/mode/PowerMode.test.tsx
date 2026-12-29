@@ -85,6 +85,39 @@ describe('PowerMode', () => {
     expect(document.cookie).toBe('')
   })
 
+  it('ends at once on a light page too, where only the last picture takes time to go', () => {
+    document.documentElement.style.backgroundColor = 'rgb(241, 237, 250)'
+    render(<PowerMode />)
+    begin()
+    pass(150)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: WORDS.early.title })).toBeDefined()
+    expect(octagon()).toBeDefined()
+    expect(window.orgMode?.now.arc).toBe(0)
+    pass(4)
+    const left = Number(document.documentElement.style.getPropertyValue('--org-mode-lit'))
+    expect(left).toBeGreaterThan(0.3)
+    expect(left).toBeLessThan(0.8)
+    pass(8)
+    expect(isOn()).toBe(false)
+    expect(document.querySelector('.org-mode-field')).toBeNull()
+    document.documentElement.removeAttribute('style')
+  })
+
+  it('begins anew while the last picture is still fading', () => {
+    document.documentElement.style.backgroundColor = 'rgb(241, 237, 250)'
+    render(<PowerMode />)
+    begin()
+    pass(150)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    pass(2)
+    begin()
+    pass(60)
+    expect(isOn()).toBe(true)
+    expect(window.orgMode?.now.arc).toBeGreaterThan(50)
+    document.documentElement.removeAttribute('style')
+  })
+
   it('ends by itself after the length that was chosen', () => {
     render(<PowerMode />)
     fireEvent.click(octagon())

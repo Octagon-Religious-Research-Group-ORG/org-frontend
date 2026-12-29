@@ -25,6 +25,8 @@ type Piece = {
   calm: number
 }
 
+const HOME = 'scale 2s ease, rotate 2s ease, translate 2s ease'
+
 /** The largest movement at the height: degrees, pixels, and a part of the size. */
 export const MOST = { turn: 0.5, drift: 5, size: 0.012 }
 
@@ -77,7 +79,17 @@ export function createPageBody() {
     piece.y = box.top + box.height / 2 + window.scrollY - piece.ty
   }
 
+  // Back to its place in two seconds: at the height the edge of a bright piece is some pixels away from it, and going
+  // back at once would be a jump of light.
   function still(piece: Piece) {
+    const { style } = piece.el
+    if (style.willChange) {
+      style.transition = HOME
+      setTimeout(() => {
+        if (style.transition && !style.willChange)
+          style.removeProperty('transition')
+      }, 2100)
+    }
     for (const name of ['scale', 'rotate', 'translate', 'will-change'])
       piece.el.style.removeProperty(name)
     piece.tx = piece.ty = 0
@@ -202,6 +214,7 @@ export function createPageBody() {
         const size = 1 + MOST.size * b * swell
         p.tx = drift * Math.sin(clock * 0.29 + y / 300) + x * 0.006 * b * swell
         p.ty = drift * Math.cos(clock * 0.23 + x / 400) * 0.6
+        if (p.el.style.transition) p.el.style.removeProperty('transition')
         p.el.style.willChange = 'scale, rotate, translate'
         p.el.style.scale = size.toFixed(5)
         p.el.style.rotate = `${turn.toFixed(4)}deg`
