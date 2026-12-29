@@ -138,8 +138,9 @@ export function SheetTab({
           event.preventDefault()
           control?.close()
         }}
-        onClose={() => {
-          if (isOpen) control.close()
+        onClose={(event) => {
+          // The browser sends this a moment after closing. A tab opened again by then is open, and stays so.
+          if (isOpen && !event.currentTarget.open) control.close()
         }}
         onClick={(event) => {
           if (event.target === event.currentTarget) control?.close()

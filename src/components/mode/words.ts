@@ -6,10 +6,16 @@
  */
 export const WORDS = {
   name: 'Power mode',
-  nameLong: 'A DMT-like experience, in light alone',
-  offer: 'Power mode and quiet room: a DMT-like experience in light',
+  nameLong:
+    'A DMT-like experience, made only of light on your screen. No sound, and nothing to take.',
+  offer:
+    'Power mode and quiet room: a DMT-like experience, made only of light on your screen',
   end: 'End the power mode',
   room: 'Quiet room',
+
+  /** In the quiet room, for a while. There any key leaves, and so does a tap; on the page only Escape or the octagon. */
+  roomHint:
+    'Press any key to exit, or tap. The page is where you left it, and the mode goes on there and comes down by itself. Escape ends it.',
 
   /** While it runs, for a few seconds. */
   begun:

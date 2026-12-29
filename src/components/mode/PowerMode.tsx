@@ -248,8 +248,7 @@ export function PowerMode() {
             </svg>
           ) : null}
           <p id={`${id}-room`} className="org-mode-hint">
-            Move through it. Tap, or press any key, to go back to the page: it
-            goes on there, and comes down by itself. Escape ends it.
+            {WORDS.roomHint}
           </p>
           <div
             className="org-mode-room-bar"
@@ -352,8 +351,8 @@ export function PowerMode() {
                   </button>
                   <p className="org-mode-small">
                     {calm
-                      ? 'Full screen, no words, no sound. A tap or any key brings you back to this place on the page.'
-                      : 'The same, full screen, with no words and no sound. A tap or any key brings you back to this place on the page, and it goes on there.'}
+                      ? 'Full screen, no words, no sound. Press any key to exit, or tap: you are back at this place on the page.'
+                      : 'The same, full screen, with no words and no sound. Press any key to exit, or tap: you are back at this place on the page, and it goes on there.'}
                   </p>
                   {calm ? null : (
                     <label className="org-mode-check">

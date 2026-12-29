@@ -31,7 +31,7 @@ const say = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`)
 }
 // words.ts
-const OFFER = 'Power mode and quiet room: a DMT-like experience in light'
+const OFFER = 'Power mode and quiet room: a DMT-like experience, made only of light on your screen'
 const END = 'End the power mode'
 const EARLY = 'Real life has no such button'
 const LOOK = process.env.LOOK || 'dark'
