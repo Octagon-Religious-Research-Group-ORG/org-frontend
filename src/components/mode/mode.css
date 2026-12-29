@@ -197,6 +197,14 @@ html.org-mode main .group:nth-child(8n + 7) {
   line-height: 1.3;
   animation: org-mode-said 14s linear forwards;
 }
+.org-mode-said--going span {
+  animation: org-mode-going 2.4s linear forwards;
+}
+@keyframes org-mode-going {
+  to {
+    opacity: 0;
+  }
+}
 .org-mode-said:empty {
   display: none;
 }
@@ -387,7 +395,7 @@ html.org-mode main .group:nth-child(8n + 7) {
   animation: org-mode-paper-dark 9s linear;
 }
 :root[data-scheme='light'] .org-mode-early[open]::before {
-  animation: org-mode-paper-light 13s linear;
+  animation: org-mode-paper-light 18s linear;
 }
 .org-mode-early[open] > div {
   animation: org-mode-words 3.4s linear;

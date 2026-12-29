@@ -93,6 +93,7 @@ export function PowerMode() {
   const [length, setLength] = useState<Length>(FIRST_LENGTH)
   const [breath, setBreath] = useState(false)
   const [said, setSaid] = useState('')
+  const [going, setGoing] = useState(false)
   const active = state.on || state.room
 
   useEffect(() => {
@@ -121,6 +122,13 @@ export function PowerMode() {
           ? WORDS.passed
           : ''
     inRoom.current = state.room
+    // Ended while the line is still there: a wide box, so it fades instead of going at once.
+    if (state.ended === 'early' && line === '') {
+      setGoing(true)
+      const gone = setTimeout(() => setSaid(''), 2500)
+      return () => clearTimeout(gone)
+    }
+    setGoing(false)
     setSaid(line)
     if (!line) return
     const timer = setTimeout(() => setSaid(''), 14_000)
@@ -396,7 +404,7 @@ export function PowerMode() {
                 {WORDS.room}
               </button>
             ) : null}
-            <p role="status" className="org-mode-said">
+            <p role="status" className={`org-mode-said ${going ? 'org-mode-said--going' : ''}`}>
               {said ? <span key={said}>{said}</span> : null}
             </p>
           </div>
