@@ -40,6 +40,8 @@ const PAGES = ['/', '/community', '/beliefs', '/about', '/research', '/legal', '
 
 async function open(path, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, ...options })
+  // the welcome of a first visit is not what is measured
+  await page.addInitScript(() => localStorage.setItem('org-welcome', 'seen'))
   if (LOOK !== 'dark') await page.addInitScript((look) => localStorage.setItem('org-scheme', look), LOOK)
   page.on('pageerror', (e) => say(false, `${path}: script error: ${e.message}`))
   await page.goto(base + path, { waitUntil: 'load' })

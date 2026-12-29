@@ -1,3 +1,5 @@
+import { ANSWER_KEY, keeps } from '#/components/arrival/remember'
+
 /**
  * The three looks. Dark is what everyone meets first; light and classic are choices. Classic is the site as it
  * looked before December 2026, for those who knew it: only the look, with everything the site can do still there.
@@ -11,9 +13,9 @@ const CHANGED = 'org:scheme'
 
 /**
  * Runs in the head, before the first paint, so a visitor who chose another look never sees the dark one flash by.
- * The choice stays on the visitor's own device. Without a script, or without a choice, blotter.css is dark.
+ * The choice stays on the visitor's own device, and is not read once they have asked the site not to remember. Without a script, or without a choice, blotter.css is dark.
  */
-export const SCHEME_SCRIPT = `try{var s=localStorage.getItem('${SCHEME_KEY}');if(${JSON.stringify(SCHEMES)}.indexOf(s)>=0)document.documentElement.dataset.scheme=s}catch(e){}`
+export const SCHEME_SCRIPT = `try{var s=navigator.globalPrivacyControl!==true&&localStorage.getItem('${ANSWER_KEY}')!=='no'&&localStorage.getItem('${SCHEME_KEY}');if(${JSON.stringify(SCHEMES)}.indexOf(s)>=0)document.documentElement.dataset.scheme=s}catch(e){}`
 
 export function currentScheme(): Scheme {
   const { scheme } = document.documentElement.dataset
@@ -23,7 +25,7 @@ export function currentScheme(): Scheme {
 export function setScheme(scheme: Scheme) {
   document.documentElement.dataset.scheme = scheme
   try {
-    localStorage.setItem(SCHEME_KEY, scheme)
+    if (keeps()) localStorage.setItem(SCHEME_KEY, scheme)
   } catch {
     // Storage refused: the choice lasts until the page is left.
   }

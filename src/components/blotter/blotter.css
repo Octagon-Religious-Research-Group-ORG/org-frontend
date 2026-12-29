@@ -691,7 +691,7 @@ html {
 }
 
 @media (max-width: 1399.98px) {
-  :root:has(.scheme-switch-nav) .scheme-switch:not(.scheme-switch-nav) {
+  :root:has(.scheme-switch-nav) .scheme-switch:not(.scheme-switch-nav, .scheme-switch-card) {
     display: none;
   }
   /* the home page has no menu: below its sheet there is room for the switch and the octagon */
