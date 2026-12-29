@@ -198,7 +198,7 @@ html.org-mode main .group:nth-child(8n + 7) {
   animation: org-mode-said 14s linear forwards;
 }
 .org-mode-said--going span {
-  animation: org-mode-going 2.4s linear forwards;
+  animation: org-mode-going 4.4s linear forwards;
 }
 @keyframes org-mode-going {
   to {

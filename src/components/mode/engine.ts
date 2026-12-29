@@ -90,6 +90,7 @@ export function createEngine(
   let since = Infinity // seconds since a light page was wholly back
   let fading = 0 // how much of the last picture is left after an early end, 1 to 0
   let held: Force = PLAIN // what that picture was drawn with
+  let edges: Record<string, number> = {} // the page's own colours at that moment
   let quiet: Look['words'] = null // and where the words stood in it
 
   let frame = 0
@@ -247,7 +248,9 @@ export function createEngine(
       force = { ...held, lit: bare }
       show()
       body?.move(Math.min(gap, 90) / 1000, PLAIN)
-      root.style.setProperty('--org-mode-lit', bare.toFixed(3))
+      // the page's coloured edges and shadows go with the picture
+      for (const [name, was] of Object.entries(edges))
+        root.style.setProperty(name, (was * fading).toFixed(3))
       return
     }
 
@@ -385,6 +388,12 @@ export function createEngine(
       length = arc = 0
       held = { ...force, lit: bare }
       quiet = body?.words ?? null
+      edges = Object.fromEntries(
+        ['lit', 'fold', 'split'].map((name) => [
+          `--${ROOT}-${name}`,
+          parseFloat(root.style.getPropertyValue(`--${ROOT}-${name}`)) || 0,
+        ]),
+      )
       fading = 1
       void lock?.release()
       lock = null
