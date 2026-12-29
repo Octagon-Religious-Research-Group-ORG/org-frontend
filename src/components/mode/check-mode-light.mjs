@@ -62,6 +62,8 @@ async function stop(page, how = () => page.keyboard.press('Escape')) {
   await early(page).waitFor()
   await early(page).getByRole('button').click()
   await early(page).waitFor({ state: 'hidden' })
+  // on a light page the last picture fades for nine seconds more; nothing in it moves
+  await page.waitForFunction(() => !document.documentElement.classList.contains('org-mode'))
 }
 const jump = (page, s) => page.evaluate((x) => window.orgMode.jump(x), s)
 const room = (page) => page.getByRole('button', { name: 'Quiet room', exact: true }).click()
@@ -246,6 +248,15 @@ const judge = (where, { most, large, at, when, rate }) =>
   judge('home, quiet room coming up', await film(page, 36))
   judge('home, leaving the quiet room', await film(page, 26, () => page.keyboard.press('k')))
   await page.close()
+  // the window that opens then lies over whatever is in the middle: dark pictures, a green panel, plain paper
+  for (const path of ['/', '/join', '/beliefs', '/offerings']) {
+    const there = await open(path)
+    await begin(there)
+    await jump(there, 160)
+    await there.waitForTimeout(1500)
+    judge(`${path}: ending it at the height`, await film(there, 13, () => there.keyboard.press('Escape')))
+    await there.close()
+  }
 }
 
 /* ---------- the words ---------- */

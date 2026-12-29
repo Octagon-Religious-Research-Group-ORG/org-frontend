@@ -354,20 +354,99 @@ html.org-mode main .group:nth-child(8n + 7) {
 /* ---------- the window after an early end: the look of the site's own windows (blotter.css) ---------- */
 
 .tab-sheet.org-mode-early {
-  box-shadow: 0 10px 50px rgb(0 0 0 / 0.35);
   width: min(480px, calc(100% - 24px));
+  isolation: isolate;
+  background: none !important; /* each look gives its windows a paper: here it is the layer below */
+}
+/* Its paper is a layer of its own, so that it can come more slowly than the words on it. */
+.org-mode-early::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--slit-x) 0 0 / 100% 2px no-repeat,
+    var(--slit-x) 0 100% / 100% 2px no-repeat,
+    var(--slit-y) 0 0 / 2px 100% no-repeat,
+    var(--slit-y) 100% 0 / 2px 100% no-repeat,
+    linear-gradient(150deg, color-mix(in srgb, var(--hue) 24%, transparent), transparent 46%),
+    linear-gradient(330deg, color-mix(in srgb, var(--w8) 16%, transparent), transparent 40%),
+    var(--paper);
 }
 /* This window has no veil, which would put out whatever is bright on the page all at once. When it opens over the
    dark of the quiet room, the same dark lies over it and lifts from it and the page together. */
 .org-mode-early::backdrop {
   background: transparent;
 }
-/* over a light page it comes a little more slowly than the site's own windows: it is a large light thing */
-:root[data-scheme='light'] .tab-sheet.org-mode-early[open] {
-  animation-duration: 2s;
+/* A large thing over a page that may be as dark as a picture or as bright as a green panel: it comes by the same
+   light every second. The two curves are the screen's own, for a dark paper and for a light one. */
+.tab-sheet.org-mode-early[open] {
+  animation: none;
 }
-.tab-sheet.org-mode-early.org-mode-early--over[open] {
-  animation: none !important; /* a moved window would hold the dark inside itself */
+.org-mode-early[open]::before {
+  animation: org-mode-paper-dark 9s linear;
+}
+:root[data-scheme='light'] .org-mode-early[open]::before {
+  animation: org-mode-paper-light 13s linear;
+}
+.org-mode-early[open] > div {
+  animation: org-mode-words 3.4s linear;
+}
+@keyframes org-mode-words {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes org-mode-paper-dark {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.123;
+  }
+  50% {
+    opacity: 0.27;
+  }
+  75% {
+    opacity: 0.468;
+  }
+  90% {
+    opacity: 0.649;
+  }
+  97% {
+    opacity: 0.797;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes org-mode-paper-light {
+  0% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.203;
+  }
+  10% {
+    opacity: 0.351;
+  }
+  25% {
+    opacity: 0.532;
+  }
+  50% {
+    opacity: 0.73;
+  }
+  75% {
+    opacity: 0.877;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* over the room's dark it is all there at once, and the dark lifts from it */
+.org-mode-early--over[open]::before,
+.org-mode-early--over[open] > div {
+  animation: none !important;
 }
 .org-mode-early--over[open]::after {
   content: '';
@@ -385,6 +464,9 @@ html.org-mode main .group:nth-child(8n + 7) {
 .org-mode-early > div {
   padding: 26px 28px 28px;
   overflow: auto;
+}
+.org-mode-early .sheet-button {
+  background: none;
 }
 .org-mode-early h2 {
   margin: 0 0 12px;
