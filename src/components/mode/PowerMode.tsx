@@ -125,7 +125,7 @@ export function PowerMode() {
     // Ended while the line is still there: a wide box, so it fades instead of going at once.
     if (state.ended === 'early' && line === '') {
       setGoing(true)
-      const gone = setTimeout(() => setSaid(''), 4500)
+      const gone = setTimeout(() => setSaid(''), 7000)
       return () => clearTimeout(gone)
     }
     setGoing(false)

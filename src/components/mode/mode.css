@@ -198,12 +198,7 @@ html.org-mode main .group:nth-child(8n + 7) {
   animation: org-mode-said 14s linear forwards;
 }
 .org-mode-said--going span {
-  animation: org-mode-going 4.4s linear forwards;
-}
-@keyframes org-mode-going {
-  to {
-    opacity: 0;
-  }
+  animation: org-mode-dawn 7s linear forwards; /* a dark box may stand on a bright picture */
 }
 .org-mode-said:empty {
   display: none;
@@ -386,13 +381,14 @@ html.org-mode main .group:nth-child(8n + 7) {
 .org-mode-early::backdrop {
   background: transparent;
 }
-/* A large thing over a page that may be as dark as a picture or as bright as a green panel: it comes by the same
-   light every second. The two curves are the screen's own, for a dark paper and for a light one. */
+/* A large thing over a page that may be as dark as a picture or as bright as a green panel: it comes so
+   that the light changes evenly. One curve is for a dark paper over a bright thing; the other, for a light paper, lies
+   between what a black picture and what a middle tone would ask for. */
 .tab-sheet.org-mode-early[open] {
   animation: none;
 }
 .org-mode-early[open]::before {
-  animation: org-mode-paper-dark 9s linear;
+  animation: org-mode-paper-dark 11s linear;
 }
 :root[data-scheme='light'] .org-mode-early[open]::before {
   animation: org-mode-paper-light 18s linear;
@@ -432,20 +428,20 @@ html.org-mode main .group:nth-child(8n + 7) {
   0% {
     opacity: 0;
   }
-  3% {
-    opacity: 0.203;
+  5% {
+    opacity: 0.123;
   }
-  10% {
-    opacity: 0.351;
+  15% {
+    opacity: 0.265;
   }
-  25% {
-    opacity: 0.532;
+  30% {
+    opacity: 0.43;
   }
   50% {
-    opacity: 0.73;
+    opacity: 0.616;
   }
   75% {
-    opacity: 0.877;
+    opacity: 0.818;
   }
   100% {
     opacity: 1;
