@@ -141,7 +141,10 @@ export function keptNow(item: Kept): string {
   }
 }
 
-export function clearKept({ leaving = false, passing = leaving } = {}) {
+export function clearKept({
+  leaving = false,
+  passing = leaving,
+}: { leaving?: boolean; passing?: boolean } = {}) {
   for (const item of KEPT) {
     if (leaving && item.brief) continue
     if (passing && item.work) continue
