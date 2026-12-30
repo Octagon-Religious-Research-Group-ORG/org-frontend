@@ -91,6 +91,8 @@ test.describe('the sheet of tabs', () => {
   })
 
   test('the classic look keeps the windows and the tabs of Community', async ({ page }) => {
+    // here the tabs stand behind the Members Community entry: come in as a guest who has been before
+    await page.addInitScript(() => localStorage.setItem('org-members-guest', '1'))
     await page.addInitScript(() => localStorage.setItem('org-scheme', 'classic'))
     await page.goto('/research')
     await page.getByRole('link', { name: /Visual Frequencies/ }).click()
