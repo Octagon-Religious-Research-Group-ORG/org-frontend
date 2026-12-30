@@ -81,6 +81,14 @@ describe('a tab of the sheet', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it("stays open when the browser's word of an earlier closing comes late", () => {
+    render(<Sheet />)
+    fireEvent.click(link('Tab one'))
+    // Reopened within moments of being closed: the close event of that closing arrives now.
+    fireEvent(screen.getByRole('dialog'), new Event('close'))
+    expect(screen.getByRole('dialog', { name: 'Tab one' })).toBeDefined()
+  })
+
   it('walks to the next tab and back', () => {
     render(<Sheet />)
     fireEvent.click(link('Tab one'))

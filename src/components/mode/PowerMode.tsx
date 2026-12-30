@@ -93,6 +93,7 @@ export function PowerMode() {
   const [length, setLength] = useState<Length>(FIRST_LENGTH)
   const [breath, setBreath] = useState(false)
   const [said, setSaid] = useState('')
+  const [going, setGoing] = useState(false)
   const active = state.on || state.room
 
   useEffect(() => {
@@ -121,6 +122,13 @@ export function PowerMode() {
           ? WORDS.passed
           : ''
     inRoom.current = state.room
+    // Ended while the line is still there: a wide box, so it fades instead of going at once.
+    if (state.ended === 'early' && line === '') {
+      setGoing(true)
+      const gone = setTimeout(() => setSaid(''), 11_000)
+      return () => clearTimeout(gone)
+    }
+    setGoing(false)
     setSaid(line)
     if (!line) return
     const timer = setTimeout(() => setSaid(''), 14_000)
@@ -248,8 +256,7 @@ export function PowerMode() {
             </svg>
           ) : null}
           <p id={`${id}-room`} className="org-mode-hint">
-            Move through it. Tap, or press any key, to go back to the page: it
-            goes on there, and comes down by itself. Escape ends it.
+            {WORDS.roomHint}
           </p>
           <div
             className="org-mode-room-bar"
@@ -352,8 +359,8 @@ export function PowerMode() {
                   </button>
                   <p className="org-mode-small">
                     {calm
-                      ? 'Full screen, no words, no sound. A tap or any key brings you back to this place on the page.'
-                      : 'The same, full screen, with no words and no sound. A tap or any key brings you back to this place on the page, and it goes on there.'}
+                      ? 'Full screen, no words, no sound. Press any key to exit, or tap: you are back at this place on the page.'
+                      : 'The same, full screen, with no words and no sound. Press any key to exit, or tap: you are back at this place on the page, and it goes on there.'}
                   </p>
                   {calm ? null : (
                     <label className="org-mode-check">
@@ -388,16 +395,18 @@ export function PowerMode() {
             >
               <Octagon on={active} />
             </button>
-            {active ? (
+            {/* while the line fades its neighbour keeps its place, or the line would jump aside */}
+            {active || (going && said) ? (
               <button
                 type="button"
                 className="org-mode-quiet-button"
+                style={active ? undefined : { visibility: 'hidden' }}
                 onClick={enterRoom}
               >
                 {WORDS.room}
               </button>
             ) : null}
-            <p role="status" className="org-mode-said">
+            <p role="status" className={`org-mode-said ${going ? 'org-mode-said--going' : ''}`}>
               {said ? <span key={said}>{said}</span> : null}
             </p>
           </div>

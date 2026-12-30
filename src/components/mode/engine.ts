@@ -36,6 +36,11 @@ const BACK = { light: 16, dark: 9 }
 const SINK = { light: 15, dark: 5 }
 /** Behind a light page the field comes back only after that, in so many seconds. */
 const AFTER = 8
+/**
+ * Seconds in which the field fades from behind a light page after an early end. The mode is over at once and nothing
+ * moves any more; only the last picture takes its time, because its going is a large change of light.
+ */
+const FADE = 9
 /** Someone who comes back after this long meets the plain page. */
 const LONG_AWAY = 30 * 60 * 1000
 /** The site's dark ground; the quiet room is always dark. */
@@ -83,6 +88,10 @@ export function createEngine(
   let had = 0 // how much of the room's own light was there then
   let bare = 0 // how much of the page's own ground has given way to the field, 0 to 1
   let since = Infinity // seconds since a light page was wholly back
+  let fading = 0 // how much of the last picture is left after an early end, 1 to 0
+  let held: Force = PLAIN // what that picture was drawn with
+  let edges: Record<string, number> = {} // the page's own colours at that moment
+  let quiet: Look['words'] = null // and where the words stood in it
 
   let frame = 0
   let last = 0
@@ -97,8 +106,9 @@ export function createEngine(
 
   function set(next: Partial<ModeState>) {
     state = { ...state, ...next }
-    root.classList.toggle(ROOT, state.on || state.room)
-    if (!state.on && !state.room) root.classList.remove(`${ROOT}-paper`)
+    const there = state.on || state.room || fading > 0
+    root.classList.toggle(ROOT, there)
+    if (!there) root.classList.remove(`${ROOT}-paper`)
     root.classList.toggle(`${ROOT}-in-room`, state.room)
     onState(state)
   }
@@ -146,7 +156,8 @@ export function createEngine(
 
   function show() {
     const over = isLight(page) && (state.room || gone > 0)
-    const words = state.room || over ? null : (body?.words ?? null)
+    const words =
+      state.room || over ? null : fading ? quiet : (body?.words ?? null)
     const sinking = SINK[isLight(page) ? 'light' : 'dark']
     const room = Math.max(
       state.room ? ease(roomFor, 0, ROOM_RISE) : 0,
@@ -226,6 +237,23 @@ export function createEngine(
     last = now
     if (pace.frame(gap)) field?.fit(pace.look.scale)
 
+    if (fading) {
+      const less = fading - Math.min(gap, 1000) / 1000 / FADE
+      if (less < 0.001) {
+        end('early')
+        return
+      }
+      fading = less
+      bare = held.lit * fading
+      force = { ...held, lit: bare }
+      show()
+      body?.move(Math.min(gap, 90) / 1000, PLAIN)
+      // the page's coloured edges and shadows go with the picture
+      for (const [name, was] of Object.entries(edges))
+        root.style.setProperty(name, (was * fading).toFixed(3))
+      return
+    }
+
     // the arc keeps the clock's time; the movement never takes a long step
     const passed = Math.min(gap, 1000) / 1000
     const dt = Math.min(gap, 90) / 1000
@@ -270,7 +298,7 @@ export function createEngine(
 
   function run() {
     if (frame || document.hidden || state.still) return
-    if (!state.on && !state.room) return
+    if (!state.on && !state.room && !fading) return
     last = performance.now()
     pace.settle()
     frame = requestAnimationFrame(tick)
@@ -298,6 +326,7 @@ export function createEngine(
   /* ---------- in and out ---------- */
 
   function prepare() {
+    fading = 0
     if (body) return
     pace = createPace(light.matches ? 1 : 0)
     tries = 0
@@ -327,7 +356,8 @@ export function createEngine(
 
   /** Ends everything at once: the plain page, as it was. */
   function end(how: ModeState['ended'] = null) {
-    if (!state.on && !state.room) return
+    if (!state.on && !state.room && !fading) return
+    fading = 0
     if (state.room) closeRoom()
     lift()
     gone = bare = 0
@@ -354,6 +384,23 @@ export function createEngine(
   /** The visitor ends it. True when something was running that had not come down yet. */
   function stop(): boolean {
     const early = length > 0
+    if (early && !state.room && gone === 0 && isLight(page) && bare > 0) {
+      length = arc = 0
+      held = { ...force, lit: bare }
+      quiet = body?.words ?? null
+      edges = Object.fromEntries(
+        ['lit', 'fold', 'split'].map((name) => [
+          `--${ROOT}-${name}`,
+          parseFloat(root.style.getPropertyValue(`--${ROOT}-${name}`)) || 0,
+        ]),
+      )
+      fading = 1
+      void lock?.release()
+      lock = null
+      set({ ...OFF, ended: 'early' })
+      run()
+      return true
+    }
     end(early ? 'early' : state.still ? null : 'passed')
     return early
   }
