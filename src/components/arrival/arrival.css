@@ -1,0 +1,372 @@
+/*
+ * The foot of every page, the corner with the cookie, the welcome, and the card "What this site remembers". Every
+ * colour is one of the three looks' own (../blotter/blotter.css), and the windows are the site's own .tab-sheet.
+ */
+
+/* ---- the foot ------------------------------------------------------------ */
+
+.site-foot {
+  position: relative;
+  z-index: 1;
+  padding: 34px clamp(16px, 4vw, 40px) 92px; /* clear of the corner and of the octagon */
+  border-top: 1px dashed var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.site-foot > * {
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.site-places {
+  display: grid;
+}
+
+@media (min-width: 720px) {
+  .site-places {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.site-place {
+  padding: 18px 20px 20px;
+  font-size: 17px;
+}
+
+.site-place:nth-child(2) {
+  --hue: var(--w4);
+}
+.site-place:nth-child(3) {
+  --hue: var(--w8);
+}
+
+.site-place strong {
+  font-weight: 400;
+}
+
+.site-place .tab-open {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+}
+
+.site-place:hover .tab-open {
+  text-decoration-color: currentColor;
+}
+
+.site-place p {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.site-place em {
+  color: var(--ink-violet);
+  font-style: normal;
+}
+
+.site-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.site-foot-links :is(a, button) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-violet);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.site-foot-links :is(a, button):hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---- the corner: the cookie, up, down ------------------------------------ */
+
+.corner {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 30;
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.corner button,
+.remember-ways button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.corner button:hover,
+.remember-ways button:hover {
+  color: var(--ink-violet);
+}
+
+.corner button:focus-visible {
+  outline-offset: -3px;
+}
+
+.corner-way[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* The choice of look stands in the same corner where the page has no menu, and in wide windows: it makes room. */
+@media (max-width: 767.98px) {
+  :root:not(:has(.scheme-switch-nav)) .corner {
+    left: 164px;
+  }
+}
+
+@media (max-width: 369.98px) {
+  :root:not(:has(.scheme-switch-nav)) .corner .corner-way {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .corner {
+    flex-direction: column-reverse;
+  }
+  .corner .corner-way {
+    order: 1;
+  }
+  .corner .corner-way ~ .corner-way {
+    order: 0;
+  }
+  .scheme-switch:not(.scheme-switch-nav, .scheme-switch-card) {
+    bottom: 166px;
+  }
+}
+
+/* ---- the welcome --------------------------------------------------------- */
+
+.tab-sheet.welcome {
+  width: min(560px, calc(100% - 24px));
+}
+
+/* no veil that darkens the whole page in one step: it comes as slowly as the sheet */
+.tab-sheet.welcome[open],
+.tab-sheet.welcome[open]::backdrop {
+  animation: welcome 900ms ease-out;
+}
+
+@keyframes welcome {
+  from {
+    opacity: 0;
+  }
+}
+
+.welcome-body {
+  position: relative;
+  text-align: center;
+}
+
+.welcome [tabindex='-1']:focus-visible,
+.remember [tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+.welcome-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0;
+}
+
+.welcome-art {
+  position: relative;
+  width: 148px;
+  margin: 4px auto 20px;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+
+.welcome-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.welcome-body p {
+  max-width: 44ch;
+  margin: 0 auto 12px;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.welcome-body .welcome-small {
+  color: var(--ink-mute);
+  font-size: 14px;
+}
+
+.welcome-body .welcome-look {
+  margin-top: 24px;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+
+.scheme-switch.scheme-switch-card {
+  position: static;
+  width: fit-content;
+  flex-direction: row;
+  margin: 0 auto;
+}
+
+.scheme-switch-card button {
+  padding: 0 14px 0 11px;
+}
+
+.scheme-switch-card em {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+
+.welcome-enter {
+  min-width: 180px;
+  justify-content: center;
+  margin: 24px 0 20px;
+  border-color: var(--nav-on);
+  background: var(--nav-on);
+  color: var(--nav-on-ink);
+  font-size: 17px;
+}
+
+.welcome-enter:hover:not(:disabled) {
+  border-color: var(--ink-violet);
+  background: var(--paper);
+}
+
+/* ---- the card ------------------------------------------------------------ */
+
+.tab-sheet.remember {
+  width: min(680px, calc(100% - 24px));
+}
+
+.remember-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.remember-body {
+  display: block;
+}
+
+.remember-body p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.remember-body h3 {
+  margin: 22px 0 6px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.remember-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remember-list li {
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--rule);
+}
+
+.remember-list h3 {
+  margin: 0 0 2px;
+}
+
+.remember-list code {
+  color: var(--ink-mute);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.remember-list p {
+  margin: 4px 0;
+}
+
+.remember-body .remember-now {
+  color: var(--ink-violet);
+  font-size: 14px;
+}
+
+.remember-foot {
+  display: block;
+}
+
+.remember-foot p {
+  margin: 2px 0 12px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.remember-foot p:empty {
+  display: none;
+}
+
+.remember-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.remember-ways {
+  display: flex;
+  margin-left: auto;
+}
+
+/* ---- on paper, and where no script runs ---------------------------------- */
+
+@media print {
+  .site-foot,
+  .corner {
+    display: none;
+  }
+}
+
+@media (scripting: none) {
+  .corner,
+  .site-foot-links li:has(button) {
+    display: none;
+  }
+}

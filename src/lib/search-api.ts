@@ -120,6 +120,7 @@ const PAGE_HREFS: Record<WebsitePageId, string> = {
   legal: '/legal',
   future: '/future-ideas',
   donations: '/gifts-contributions',
+  events: '/community',
   membership: '/membership',
   about: '/about',
 }

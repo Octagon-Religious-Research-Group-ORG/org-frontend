@@ -6,8 +6,12 @@ import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 
 import appCss from '../styles.css?url'
+import { Arrival } from '#/components/arrival/Arrival'
+import { SchemeSwitch } from '#/components/blotter/SchemeSwitch'
+import { SCHEME_SCRIPT } from '#/components/blotter/scheme'
 import { SearchOverlay } from '#/components/SearchOverlay'
 import { TestSiteBanner } from '#/components/TestSiteBanner'
+import { PowerMode } from '#/components/mode/PowerMode'
 import { MemberProfileSync } from '#/components/shop/MemberProfileSync'
 import { OrgAuthProvider } from '#/lib/auth'
 import { CartProvider } from '#/lib/cart'
@@ -31,6 +35,21 @@ export const Route = createRootRoute({
         rel: 'stylesheet',
         href: appCss,
       },
+      // ORG's own icons: the tab, a phone's home screen, and Android's manifest
+      {
+        rel: 'icon',
+        href: '/favicon.ico',
+        sizes: '48x48',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: '/apple-touch-icon.png',
+        sizes: '180x180',
+      },
+      {
+        rel: 'manifest',
+        href: '/manifest.json',
+      },
     ],
   }),
   shellComponent: RootDocument,
@@ -38,8 +57,9 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SCHEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -48,9 +68,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <MemberProfileSync />
             <TestSiteBanner />
             {children}
+            <Arrival />
+            <SchemeSwitch />
             <SearchOverlay />
           </CartProvider>
         </OrgAuthProvider>
+        <PowerMode />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

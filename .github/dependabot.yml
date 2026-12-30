@@ -8,6 +8,11 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 has no compiler API, so typescript-eslint (lint) and the Netlify plugin (tests and
+      # build) crash on it; tested 2026-11-29. Remove once both work without it.
+      - dependency-name: "typescript"
+        versions: [">=7"]
     groups:
       security:
         applies-to: security-updates

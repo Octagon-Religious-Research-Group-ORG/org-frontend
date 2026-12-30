@@ -1,5 +1,6 @@
 import { ARTICLES, CONTACT } from './about-content'
 import type { OutlineNode } from './about-content'
+import { DEFAULT_EVENTS_PAGE } from './events-content'
 import { REFERENCE_PAGES } from './reference-pages'
 import type {
   AboutOutlineNode,
@@ -149,6 +150,7 @@ export const DEFAULT_WEBSITE_PAGES: Record<WebsitePageId, WebsitePageContent> =
         ),
       },
     ]),
+    ['events', DEFAULT_EVENTS_PAGE],
   ]) as Record<WebsitePageId, WebsitePageContent>
 
 export function cloneWebsiteContent<T extends WebsitePageContent>(

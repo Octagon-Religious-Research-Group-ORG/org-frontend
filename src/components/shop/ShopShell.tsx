@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BlotterGround } from '../blotter/BlotterGround'
 import { SiteNav } from '../SiteNav'
 
 const NOISE_URL =
@@ -6,7 +7,8 @@ const NOISE_URL =
 
 export function ShopShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
+    <div className="org-scheme min-h-screen overflow-x-hidden bg-[#0b0d12] text-[#ece2c4]">
+      <BlotterGround turn={7} />
       <SiteNav />
       <div
         aria-hidden

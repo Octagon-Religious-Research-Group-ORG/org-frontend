@@ -1,0 +1,657 @@
+/*
+ * The power mode and the quiet room. Everything here is under .org-mode-* or html.org-mode, so the plain
+ * site is untouched while the mode is off. The engine sets on <html>:
+ *   --org-mode-lit, --org-mode-fold   0 to 1
+ *   --org-mode-hue                    degrees; the lightness stays, so that a drift never changes the brightness
+ *   --org-mode-split                  px, how far the prism pulls the headings' edges apart
+ */
+
+/* ---------- the field, and the page letting it through ---------- */
+
+.org-mode-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+/* where nothing can be drawn: the eight sectors, still, and as dark as the words need */
+.org-mode-field--still {
+  background:
+    radial-gradient(circle at 50% 50%, transparent, #0b0d12 75%),
+    repeating-conic-gradient(
+      from -22.5deg at 50% 50%,
+      #1a1440 0 45deg,
+      #2a1040 0 90deg,
+      #36102f 0 135deg,
+      #3a1020 0 180deg,
+      #351c0c 0 225deg,
+      #2c240a 0 270deg,
+      #102a10 0 315deg,
+      #0c2430 0 360deg
+    );
+}
+html.org-mode {
+  background: var(--ground, #0b0d12);
+}
+html.org-mode [data-org-mode-backdrop] {
+  opacity: calc(1 - var(--org-mode-lit, 0)) !important;
+}
+html.org-mode-paper .org-mode-field--still:not(.org-mode-over) {
+  background:
+    radial-gradient(circle at 50% 50%, transparent, #f1edfa 75%),
+    repeating-conic-gradient(
+      from -22.5deg at 50% 50%,
+      #dcd6fb 0 45deg,
+      #e8d8fb 0 90deg,
+      #f4d6f3 0 135deg,
+      #f8d6e2 0 180deg,
+      #f9dfc8 0 225deg,
+      #f3ecc4 0 270deg,
+      #d6f0cc 0 315deg,
+      #cdeef4 0 360deg
+    );
+}
+html.org-mode [data-org-mode-ground] {
+  background-color: transparent !important;
+}
+
+/* The prism in the headings: another hue at the heading's own lightness, and edges that part by a few pixels. */
+html.org-mode main :is(h1, h2) {
+  -webkit-text-fill-color: color-mix(
+    in srgb,
+    oklch(from currentColor l calc(c + 0.07) var(--org-mode-hue, 90))
+      calc(var(--org-mode-fold, 0) * 100%),
+    currentColor
+  );
+  text-shadow:
+    clamp(-0.05em, calc(var(--org-mode-split, 0) * 1px), 0.05em) 0
+      rgb(79 201 234 / 0.45),
+    clamp(-0.05em, calc(var(--org-mode-split, 0) * -1px), 0.05em) 0
+      rgb(240 91 224 / 0.45);
+}
+/* Each tile of a sheet gives off the tone of a sector, eight in a round. */
+html.org-mode main .group {
+  --org-mode-turn: 0;
+  box-shadow: 0 0 calc(var(--org-mode-fold, 0) * 34px)
+    calc(var(--org-mode-fold, 0) * 3px)
+    oklch(
+      0.55 0.17 calc(var(--org-mode-hue, 90) + var(--org-mode-turn) * 45) / 0.5
+    );
+}
+html.org-mode main .group:nth-child(8n + 1) {
+  --org-mode-turn: 1;
+}
+html.org-mode main .group:nth-child(8n + 2) {
+  --org-mode-turn: 2;
+}
+html.org-mode main .group:nth-child(8n + 3) {
+  --org-mode-turn: 3;
+}
+html.org-mode main .group:nth-child(8n + 4) {
+  --org-mode-turn: 4;
+}
+html.org-mode main .group:nth-child(8n + 5) {
+  --org-mode-turn: 5;
+}
+html.org-mode main .group:nth-child(8n + 6) {
+  --org-mode-turn: 6;
+}
+html.org-mode main .group:nth-child(8n + 7) {
+  --org-mode-turn: 7;
+}
+
+/* ---------- the octagon at the foot of the page ---------- */
+
+.org-mode-dock,
+.org-mode-room {
+  --cream: #ece2c4;
+  --gold: #d4a24a;
+  --ink: #0b0d12;
+  color: var(--cream);
+  font-family: var(--font-display, sans-serif);
+}
+.org-mode-dock {
+  position: fixed;
+  z-index: 60;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: calc(100vw - 28px);
+  pointer-events: none;
+}
+.org-mode-dock > *,
+.org-mode-bar > * {
+  pointer-events: auto;
+}
+.org-mode-bar {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+}
+.org-mode-octagon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+.org-mode-octagon:is(:hover, :focus-visible, [aria-expanded='true']) {
+  opacity: 1;
+}
+.org-mode-octagon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.org-mode-octagon-ground {
+  fill: rgb(11 13 18 / 0.86);
+}
+.org-mode-quiet-button,
+.org-mode-begin {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgb(236 226 196 / 0.45);
+  background: rgb(11 13 18 / 0.88);
+  color: var(--cream);
+  font: 600 18px/1 var(--font-display, sans-serif);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.org-mode-quiet-button:hover {
+  border-color: var(--gold);
+}
+.org-mode-quiet-button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.org-mode-begin {
+  width: 100%;
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--ink);
+}
+.org-mode-begin:hover {
+  background: #e3b765;
+}
+.org-mode-said {
+  margin: 0;
+}
+.org-mode-said span {
+  display: block;
+  padding: 8px 12px;
+  max-width: 44ch;
+  background: rgb(11 13 18 / 0.92);
+  font-size: 17px;
+  line-height: 1.3;
+  animation: org-mode-said 14s linear forwards;
+}
+.org-mode-said--going span {
+  animation: org-mode-dawn 11s linear forwards; /* a dark box may stand on a bright picture */
+}
+.org-mode-said:empty {
+  display: none;
+}
+@keyframes org-mode-said {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .org-mode-bar {
+    flex-wrap: wrap-reverse;
+  }
+  .org-mode-said {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- the card: an octagon's cut corners ---------- */
+
+.org-mode-card-edge,
+.org-mode-card {
+  --cut: 18px;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+.org-mode-card-edge {
+  width: min(360px, 100%);
+  margin-bottom: 12px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from -22.5deg,
+    #7b6cff,
+    #b061ff,
+    #f05be0,
+    #ff6a9a,
+    #ff9a4d,
+    #ffd24d,
+    #86d96a,
+    #4fc9ea,
+    #7b6cff
+  );
+}
+.org-mode-card {
+  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+  padding: 20px 22px;
+  background: var(--ink);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.org-mode-card h2 {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.org-mode-card h2 span {
+  display: block;
+  margin-top: 4px;
+  color: var(--gold);
+  font-size: 20px;
+}
+.org-mode-card p {
+  margin: 0 0 14px;
+}
+.org-mode-card fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.org-mode-card legend {
+  padding: 0 0 6px;
+}
+.org-mode-card .org-mode-small {
+  font-size: 16px;
+  color: #cfc4a5;
+}
+.org-mode-card > .org-mode-small:last-child {
+  margin-bottom: 0;
+}
+.org-mode-lengths {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.org-mode-lengths label {
+  position: relative;
+  cursor: pointer;
+}
+.org-mode-lengths input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.org-mode-lengths span {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1px solid rgb(236 226 196 / 0.35);
+  font-size: 20px;
+  font-weight: 600;
+}
+.org-mode-lengths input:checked + span {
+  border-color: var(--gold);
+  background: rgb(212 162 74 / 0.18);
+  color: #f3ead0;
+}
+.org-mode-lengths input:focus-visible + span {
+  outline: 2px solid #9dcf83;
+  outline-offset: 2px;
+}
+.org-mode-room-offer {
+  margin: 14px 0;
+  padding-top: 14px;
+  border-top: 1px solid rgb(236 226 196 / 0.2);
+}
+.org-mode-room-offer .org-mode-quiet-button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.org-mode-card .org-mode-room-offer p {
+  margin-bottom: 8px;
+}
+.org-mode-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.org-mode-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+
+/* ---------- the window after an early end: the look of the site's own windows (blotter.css) ---------- */
+
+.tab-sheet.org-mode-early {
+  width: min(480px, calc(100% - 24px));
+  isolation: isolate;
+  background: none !important; /* each look gives its windows a paper: here it is the layer below */
+}
+/* Its paper is a layer of its own, so that it can come more slowly than the words on it. */
+.org-mode-early::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--slit-x) 0 0 / 100% 2px no-repeat,
+    var(--slit-x) 0 100% / 100% 2px no-repeat,
+    var(--slit-y) 0 0 / 2px 100% no-repeat,
+    var(--slit-y) 100% 0 / 2px 100% no-repeat,
+    linear-gradient(150deg, color-mix(in srgb, var(--hue) 24%, transparent), transparent 46%),
+    linear-gradient(330deg, color-mix(in srgb, var(--w8) 16%, transparent), transparent 40%),
+    var(--paper);
+}
+/* This window has no veil, which would put out whatever is bright on the page all at once. When it opens over the
+   dark of the quiet room, the same dark lies over it and lifts from it and the page together. */
+.org-mode-early::backdrop {
+  background: transparent;
+}
+/* A large thing over a page that may be as dark as a picture or as bright as a green panel: it comes so
+   that the light changes evenly. One curve is for a dark paper over a bright thing; the other, for a light paper, lies
+   between what a black picture and what a middle tone would ask for. */
+.tab-sheet.org-mode-early[open] {
+  animation: none;
+}
+.org-mode-early[open]::before {
+  animation: org-mode-paper-dark 11s linear;
+}
+:root[data-scheme='light'] .org-mode-early[open]::before {
+  animation: org-mode-paper-light 18s linear;
+}
+.org-mode-early[open] > div {
+  animation: org-mode-words 3.4s linear;
+}
+@keyframes org-mode-words {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes org-mode-paper-dark {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.123;
+  }
+  50% {
+    opacity: 0.27;
+  }
+  75% {
+    opacity: 0.468;
+  }
+  90% {
+    opacity: 0.649;
+  }
+  97% {
+    opacity: 0.797;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes org-mode-paper-light {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.123;
+  }
+  15% {
+    opacity: 0.265;
+  }
+  30% {
+    opacity: 0.43;
+  }
+  50% {
+    opacity: 0.616;
+  }
+  75% {
+    opacity: 0.818;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* over the room's dark it is all there at once, and the dark lifts from it */
+.org-mode-early--over[open]::before,
+.org-mode-early--over[open] > div {
+  animation: none !important;
+}
+.org-mode-early--over[open]::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #0b0d12 var(--org-mode-last, none) center / 100% 100%;
+  pointer-events: none;
+  animation: org-mode-dawn var(--org-mode-lift, 10s) linear
+    var(--org-mode-from, 0s) forwards;
+}
+.org-mode-root:has(.org-mode-early[open]) .org-mode-dawn {
+  visibility: hidden;
+}
+.org-mode-early > div {
+  padding: 26px 28px 28px;
+  overflow: auto;
+}
+.org-mode-early .sheet-button {
+  background: none;
+}
+.org-mode-early h2 {
+  margin: 0 0 12px;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.org-mode-early p {
+  margin: 0 0 20px;
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* ---------- the quiet room ---------- */
+
+html.org-mode-in-room {
+  overflow: hidden;
+}
+/* over a light page the field is laid with its own dark (engine.ts sets how much of it is there) */
+.org-mode-field.org-mode-over {
+  z-index: 90;
+}
+/* The room's last picture lifts by the same light every second: laid() in engine.ts, written out. */
+.org-mode-dawn {
+  position: fixed;
+  inset: 0;
+  z-index: 92;
+  background: #0b0d12 var(--org-mode-last, none) center / 100% 100%;
+  pointer-events: none;
+  animation: org-mode-dawn var(--org-mode-lift, 10s) linear
+    var(--org-mode-from, 0s) forwards; /* the seconds: engine.ts */
+}
+@keyframes org-mode-dawn {
+  0% {
+    opacity: 1.000;
+  }
+  5% {
+    opacity: 0.893;
+  }
+  10% {
+    opacity: 0.807;
+  }
+  20% {
+    opacity: 0.665;
+  }
+  35% {
+    opacity: 0.497;
+  }
+  50% {
+    opacity: 0.358;
+  }
+  75% {
+    opacity: 0.164;
+  }
+  100% {
+    opacity: 0.000;
+  }
+}
+.org-mode-room {
+  position: fixed;
+  inset: 0;
+  z-index: 91;
+  display: grid;
+  place-items: center;
+  outline: none;
+  touch-action: none; /* a finger moves the field, and nothing else */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: none;
+}
+/* in the room of a light page no box at all: it stands on the light and then on the dark */
+:root[data-scheme='light'] .org-mode-room .org-mode-quiet-button {
+  border-color: #8580a0;
+  background: none;
+  color: #8580a0;
+}
+/* While the dark lifts from a page, the octagon is seen through a round hole in it, over its own dark ground. The rest
+   of the bar comes back with the page: beside it, a dark or a light box would be a jump of its own. */
+html:not(.org-mode-in-room) .org-mode-over,
+.org-mode-dawn {
+  mask-image: radial-gradient(
+    circle at calc(100% - max(14px, env(safe-area-inset-right)) - 24px)
+      calc(100% - max(14px, env(safe-area-inset-bottom)) - 24px),
+    transparent 21px,
+    #000 22px
+  );
+}
+/* on a light page the bar is light as well, so that its coming and going changes little */
+:root[data-scheme='light'] .org-mode-dock :is(.org-mode-quiet-button, .org-mode-said span) {
+  border-color: rgb(34 29 51 / 0.45);
+  background: rgb(248 245 253 / 0.55);
+  backdrop-filter: blur(14px);
+  color: #221d33;
+}
+.org-mode-room button {
+  cursor: pointer;
+}
+.org-mode-breath {
+  width: min(58vmin, 520px);
+  fill: none;
+  stroke: rgb(236 226 196 / 0.6);
+  stroke-width: 1.5px;
+  scale: 0.45;
+}
+.org-mode-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(88px, calc(env(safe-area-inset-bottom) + 80px));
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  translate: -50% 0;
+  background: rgb(11 13 18 / 0.8);
+  font-size: 18px;
+  text-align: center;
+  animation: org-mode-hint 12s linear forwards;
+}
+/* Over a light page the line is on light paper too, and is gone before the page is dark: left to the end it was the
+   brightest thing in the window, and its going was a jump. */
+html.org-mode-paper .org-mode-hint {
+  background: #f8f5fd;
+  color: #221d33;
+  animation: org-mode-hint-paper 34s linear forwards;
+}
+@keyframes org-mode-hint-paper {
+  0%,
+  18% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes org-mode-hint {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.org-mode-room-bar {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.6;
+  transition: opacity 0.4s;
+}
+.org-mode-room-bar:is(:hover, :focus-within) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the site's own rule would end the hint's twelve seconds at once: here it stays, and does not move */
+  .org-mode-hint,
+  html.org-mode-paper .org-mode-hint,
+  .org-mode-said span {
+    animation: none !important;
+  }
+}
+@media print {
+  .org-mode-root {
+    display: none;
+  }
+}
+
+/* The offerings' Docket button stands in the same corner: it moves over, so that both can be pressed. */
+html:has(.org-mode-dock) button[aria-label^='Open offering docket'] {
+  right: 76px;
+}
